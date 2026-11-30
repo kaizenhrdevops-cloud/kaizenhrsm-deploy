@@ -152,6 +152,8 @@ export type ElementFrame = {
 export type TextElementProps = {
   tag: "h1" | "h2" | "h3" | "p";
   content: string;
+  /** Optional TipTap rich HTML (bold, italic, underline, lists, links, per-word color). */
+  richHtml?: string;
   fontFamily?: FontFamilyKey;
   textStyle?: TextTypographyShape;
   fontSize: number;
@@ -874,6 +876,11 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
             textStyle: "left-accent",
             content:
               "{{founding_year}} — Founded\nLaunched with core Payroll, Personnel, Leave & Claims.\n\nModular Expansion\nGrew into 20+ integrated HR modules organizations can mix & match.\n\nMSC-APICTA Winner\nNominated twice consecutively & named Best Software Applications winner.\n\nToday\nTrusted as {{company_slogan}}.",
+            richHtml:
+              "<p><strong>{{founding_year}} — Founded</strong><br>Launched with core Payroll, Personnel, Leave &amp; Claims.</p>" +
+              "<p><strong>Modular Expansion</strong><br>Grew into 20+ integrated HR modules organizations can mix &amp; match.</p>" +
+              "<p><strong>MSC-APICTA Winner</strong><br>Nominated twice consecutively &amp; named Best Software Applications winner.</p>" +
+              "<p><strong>Today</strong><br>Trusted as {{company_slogan}}.</p>",
             fontSize: 13.5,
             mobileFontSize: 13,
             fontWeight: "500",

@@ -1,8 +1,15 @@
 // src/components/page-builder/CanvasElementContent.tsx
 "use client";
 
-import React from "react";
+import React, { useEffect, useMemo } from "react";
 import Link from "next/link";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
+import {
+  RICH_TEXT_CONTENT_CLASSES,
+  createCanvasTextExtensions,
+  plainTextToRichHtml,
+  sanitizeRichTextHtml,
+} from "./rich-text-utils";
 import {
   ArrowRight,
   Award,
@@ -119,6 +126,69 @@ function getImageShapeStyle(
 }
 
 /**
+ * Unscaled TipTap editing surface used only while a text element is in
+ * inline-edit mode. Sharing the same prose classes as the read-only renderer
+ * guarantees 1:1 WYSIWYG parity between the Studio and the public page.
+ */
+function InlineRichTextEditor({
+  initialHtml,
+  style,
+  onChange,
+  onExit,
+  onEditorReady,
+}: {
+  initialHtml: string;
+  style: React.CSSProperties;
+  onChange: (html: string, plainText: string) => void;
+  onExit: () => void;
+  onEditorReady?: (editor: Editor | null) => void;
+}) {
+  const extensions = useMemo(() => createCanvasTextExtensions(), []);
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    extensions,
+    content: initialHtml,
+    autofocus: "end",
+    editorProps: {
+      attributes: {
+        class: RICH_TEXT_CONTENT_CLASSES,
+      },
+      handleKeyDown: (_view, event) => {
+        if (event.key === "Escape") {
+          onExit();
+          return true;
+        }
+        return false;
+      },
+    },
+    onUpdate: ({ editor: ed }) => {
+      onChange(ed.getHTML(), ed.getText());
+    },
+  });
+
+  useEffect(() => {
+    onEditorReady?.(editor ?? null);
+    return () => {
+      onEditorReady?.(null);
+    };
+  }, [editor, onEditorReady]);
+
+  if (!editor) return null;
+
+  return (
+    <div
+      style={style}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      className="w-full h-full overflow-auto ring-2 ring-blue-500 rounded cursor-text select-text"
+    >
+      <EditorContent editor={editor} className="w-full h-full" />
+    </div>
+  );
+}
+
+/**
  * Pure WYSIWYG element renderer shared 1:1 between the Admin Canvas Editor
  * and the public About Us page.
  */
@@ -129,7 +199,9 @@ export default function CanvasElementContent({
   interactive = true,
   isEditingInline = false,
   onInlineTextChange,
+  onInlineRichChange,
   onInlineTextBlur,
+  onEditorReady,
   suppressH1 = false,
 }: {
   element: CanvasElement;
@@ -138,6 +210,8 @@ export default function CanvasElementContent({
   interactive?: boolean;
   isEditingInline?: boolean;
   onInlineTextChange?: (nextText: string) => void;
+  onInlineRichChange?: (richHtml: string, plainText: string) => void;
+  onEditorReady?: (editor: Editor | null) => void;
   onInlineTextBlur?: () => void;
   suppressH1?: boolean;
 }) {
@@ -177,31 +251,54 @@ export default function CanvasElementContent({
     };
 
     if (isEditingInline) {
+      const initialHtml =
+        p.richHtml && p.richHtml.trim()
+          ? p.richHtml
+          : plainTextToRichHtml(p.content);
+
       return (
-        <textarea
-          value={p.content}
-          onChange={(e) => onInlineTextChange?.(e.target.value)}
-          onBlur={() => onInlineTextBlur?.()}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              e.stopPropagation();
-              onInlineTextBlur?.();
-            }
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          autoFocus
+        <InlineRichTextEditor
+          initialHtml={initialHtml}
           style={{
             ...baseStyle,
             backgroundColor: p.backgroundColor || "transparent",
             padding: p.padding ? `${p.padding}px` : "4px",
           }}
-          className="w-full h-full resize-none outline-none ring-2 ring-blue-500/70 rounded"
+          onChange={(html, plain) => {
+            if (onInlineRichChange) onInlineRichChange(html, plain);
+            else onInlineTextChange?.(plain);
+          }}
+          onExit={() => onInlineTextBlur?.()}
+          onEditorReady={onEditorReady}
         />
       );
     }
 
+    const hasRichHtml = Boolean(p.richHtml && p.richHtml.trim());
+    const renderedRichHtml = hasRichHtml
+      ? sanitizeRichTextHtml(resolveDynamicTokens(p.richHtml!, tokenCtx))
+      : null;
     const renderedText = resolveDynamicTokens(p.content, tokenCtx);
     const Tag = p.tag === "h1" && suppressH1 ? "div" : p.tag;
+
+    const renderBody = (
+      extraStyle: React.CSSProperties,
+      extraClass = ""
+    ) =>
+      renderedRichHtml ? (
+        <Tag
+          style={extraStyle}
+          className={`${RICH_TEXT_CONTENT_CLASSES} overflow-hidden ${extraClass}`}
+          dangerouslySetInnerHTML={{ __html: renderedRichHtml }}
+        />
+      ) : (
+        <Tag
+          style={extraStyle}
+          className={`w-full h-full overflow-hidden ${extraClass}`}
+        >
+          {renderedText}
+        </Tag>
+      );
 
     if (textShape === "pill-badge" || textShape === "outline-tag") {
       const isOutline = textShape === "outline-tag";
@@ -218,8 +315,8 @@ export default function CanvasElementContent({
             opacity: opacityStyle,
           }}
         >
-          <Tag
-            style={{
+          {renderBody(
+            {
               ...baseStyle,
               opacity: 1,
               backgroundColor: isOutline
@@ -230,11 +327,9 @@ export default function CanvasElementContent({
               borderStyle: "solid",
               borderRadius: `${p.borderRadius ?? 999}px`,
               padding: `${p.padding ?? 6}px ${Math.max(12, (p.padding ?? 6) * 2)}px`,
-            }}
-            className="inline-flex items-center justify-center max-w-full truncate"
-          >
-            {renderedText}
-          </Tag>
+            },
+            "inline-flex items-center justify-center max-w-full truncate"
+          )}
         </div>
       );
     }
@@ -257,81 +352,62 @@ export default function CanvasElementContent({
             className="h-0.5 w-6 rounded-full shrink-0"
             style={{ backgroundColor: accent }}
           />
-          <Tag style={{ ...baseStyle, opacity: 1 }}>{renderedText}</Tag>
+          {renderBody({ ...baseStyle, opacity: 1 })}
         </div>
       );
     }
 
     if (textShape === "gradient") {
-      return (
-        <Tag
-          style={{
-            ...baseStyle,
-            backgroundImage: `linear-gradient(135deg, ${p.color || "#005c5c"} 0%, ${accent} 55%, #1853E9 100%)`,
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            color: "transparent",
-            padding: p.padding ? `${p.padding}px` : undefined,
-          }}
-          className="w-full h-full overflow-hidden"
-        >
-          {renderedText}
-        </Tag>
+      return renderBody(
+        {
+          ...baseStyle,
+          backgroundImage: `linear-gradient(135deg, ${p.color || "#005c5c"} 0%, ${accent} 55%, #1853E9 100%)`,
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+          padding: p.padding ? `${p.padding}px` : undefined,
+        },
+        "w-full h-full overflow-hidden"
       );
     }
 
     if (textShape === "left-accent") {
-      return (
-        <Tag
-          style={{
-            ...baseStyle,
-            borderLeft: `3px solid ${accent}`,
-            backgroundColor: p.backgroundColor || "transparent",
-            borderRadius: p.borderRadius ? `${p.borderRadius}px` : undefined,
-            paddingLeft: `${Math.max(12, p.padding ?? 14)}px`,
-            paddingTop: p.padding ? `${Math.round(p.padding / 2)}px` : "4px",
-            paddingBottom: p.padding ? `${Math.round(p.padding / 2)}px` : "4px",
-            paddingRight: p.padding ? `${p.padding}px` : "4px",
-          }}
-          className="w-full h-full overflow-hidden"
-        >
-          {renderedText}
-        </Tag>
+      return renderBody(
+        {
+          ...baseStyle,
+          borderLeft: `3px solid ${accent}`,
+          backgroundColor: p.backgroundColor || "transparent",
+          borderRadius: p.borderRadius ? `${p.borderRadius}px` : undefined,
+          paddingLeft: `${Math.max(12, p.padding ?? 14)}px`,
+          paddingTop: p.padding ? `${Math.round(p.padding / 2)}px` : "4px",
+          paddingBottom: p.padding ? `${Math.round(p.padding / 2)}px` : "4px",
+          paddingRight: p.padding ? `${p.padding}px` : "4px",
+        },
+        "w-full h-full overflow-hidden"
       );
     }
 
     if (textShape === "highlight") {
-      return (
-        <Tag
-          style={{
-            ...baseStyle,
-            backgroundColor: p.backgroundColor || "rgba(0,128,128,0.08)",
-            borderRadius: `${p.borderRadius ?? 12}px`,
-            padding: `${p.padding ?? 14}px`,
-          }}
-          className="w-full h-full overflow-hidden"
-        >
-          {renderedText}
-        </Tag>
+      return renderBody(
+        {
+          ...baseStyle,
+          backgroundColor: p.backgroundColor || "rgba(0,128,128,0.08)",
+          borderRadius: `${p.borderRadius ?? 12}px`,
+          padding: `${p.padding ?? 14}px`,
+        },
+        "w-full h-full overflow-hidden"
       );
     }
 
-    return (
-      <Tag
-        style={{
-          ...baseStyle,
-          backgroundColor:
-            p.backgroundColor && p.backgroundColor !== "transparent"
-              ? p.backgroundColor
-              : "transparent",
-          borderRadius: p.borderRadius ? `${p.borderRadius}px` : undefined,
-          padding: p.padding ? `${p.padding}px` : undefined,
-        }}
-        className="w-full h-full overflow-hidden"
-      >
-        {renderedText}
-      </Tag>
-    );
+    return renderBody({
+      ...baseStyle,
+      backgroundColor:
+        p.backgroundColor && p.backgroundColor !== "transparent"
+          ? p.backgroundColor
+          : "transparent",
+      borderRadius: p.borderRadius ? `${p.borderRadius}px` : undefined,
+      padding: p.padding ? `${p.padding}px` : undefined,
+    });
   }
 
   // =========================================================================

@@ -10,9 +10,11 @@ import {
   Copy,
   GripHorizontal,
   Lock,
+  Pencil,
   Trash2,
   Unlock,
 } from "lucide-react";
+import type { Editor } from "@tiptap/react";
 import {
   DESKTOP_STAGE_WIDTH,
   MOBILE_STAGE_WIDTH,
@@ -248,6 +250,8 @@ export default function CanvasStage({
   onUpdateElementFrame,
   onCommitInteraction,
   onUpdateElementText,
+  onUpdateElementRichText,
+  onActiveEditorChange,
   onResizeSectionHeight,
   onReorderSection,
   onDuplicateSection,
@@ -281,6 +285,13 @@ export default function CanvasStage({
     elementId: string,
     nextContent: string
   ) => void;
+  onUpdateElementRichText: (
+    sectionId: string,
+    elementId: string,
+    richHtml: string,
+    plainText: string
+  ) => void;
+  onActiveEditorChange: (editor: Editor | null) => void;
   onResizeSectionHeight: (sectionId: string, nextHeight: number) => void;
   onReorderSection: (sectionId: string, dir: -1 | 1) => void;
   onDuplicateSection: (sectionId: string) => void;
@@ -727,6 +738,15 @@ export default function CanvasStage({
                         onInlineTextChange={(text) =>
                           onUpdateElementText(section.id, el.id, text)
                         }
+                        onInlineRichChange={(richHtml, plainText) =>
+                          onUpdateElementRichText(
+                            section.id,
+                            el.id,
+                            richHtml,
+                            plainText
+                          )
+                        }
+                        onEditorReady={isEditing ? onActiveEditorChange : undefined}
                         onInlineTextBlur={() => {
                           onStopEditingText();
                           onCommitInteraction();
@@ -755,6 +775,16 @@ export default function CanvasStage({
                               <span className="px-1.5 font-semibold text-blue-300 max-w-[130px] truncate">
                                 {el.name}
                               </span>
+                              {el.type === "text" && !el.locked && (
+                                <button
+                                  type="button"
+                                  onClick={() => onStartEditingText(el.id)}
+                                  title="Format & edit text (Word editor)"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold cursor-pointer"
+                                >
+                                  <Pencil size={11} /> Edit
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() =>

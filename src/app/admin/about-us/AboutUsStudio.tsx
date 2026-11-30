@@ -3,6 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import type { Editor } from "@tiptap/react";
 import {
   ArrowDown,
   ArrowDownToLine,
@@ -50,6 +51,7 @@ import {
   type Breakpoint,
   type CanvasElement,
   type DynamicTokenContext,
+  type FontFamilyKey,
   type ElementFrame,
   type FreeformDocument,
   type FreeformSection,
@@ -70,6 +72,7 @@ import {
 import ConfirmModal from "@/components/ui/ConfirmModal";
 import CanvasStage from "./components/CanvasStage";
 import InspectorPanel from "./components/InspectorPanel";
+import WordTextRibbon from "./components/WordTextRibbon";
 import {
   PreviewModal,
   RevisionsModal,
@@ -332,6 +335,7 @@ export default function AboutUsStudio({
     null
   );
   const [editingElementId, setEditingElementId] = useState<string | null>(null);
+  const [activeTextEditor, setActiveTextEditor] = useState<Editor | null>(null);
 
   const [showPreview, setShowPreview] = useState(false);
   const [showSeo, setShowSeo] = useState(false);
@@ -1424,8 +1428,52 @@ export default function AboutUsStudio({
               </div>
             </aside>
 
-            {/* CENTER CANVAS WITH REAL LIVE FOOTER */}
-            <CanvasStage
+            {/* CENTER COLUMN: WORD RIBBON + CANVAS WITH REAL LIVE FOOTER */}
+            <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+              {editingElementId &&
+                activeTextEditor &&
+                selectedSection &&
+                selectedElement &&
+                selectedElement.type === "text" && (
+                  <WordTextRibbon
+                    editor={activeTextEditor}
+                    element={selectedElement}
+                    breakpoint={breakpoint}
+                    onChangeFontFamily={(fontFamily: FontFamilyKey) =>
+                      handleUpdateElement(
+                        selectedSection.id,
+                        selectedElement.id,
+                        (el) =>
+                          el.type === "text"
+                            ? { ...el, props: { ...el.props, fontFamily } }
+                            : el
+                      )
+                    }
+                    onChangeFontSize={(size: number) =>
+                      handleUpdateElement(
+                        selectedSection.id,
+                        selectedElement.id,
+                        (el) =>
+                          el.type === "text"
+                            ? {
+                                ...el,
+                                props:
+                                  breakpoint === "mobile"
+                                    ? { ...el.props, mobileFontSize: size }
+                                    : { ...el.props, fontSize: size },
+                              }
+                            : el
+                      )
+                    }
+                    onDone={() => {
+                      setEditingElementId(null);
+                      setActiveTextEditor(null);
+                      commitCurrentDoc();
+                    }}
+                  />
+                )}
+
+              <CanvasStage
               doc={doc}
               breakpoint={breakpoint}
               zoom={zoom}
@@ -1472,6 +1520,34 @@ export default function AboutUsStudio({
                   false
                 )
               }
+              onActiveEditorChange={setActiveTextEditor}
+              onUpdateElementRichText={(secId, elId, richHtml, plainText) =>
+                mutateDoc(
+                  (prev) => ({
+                    ...prev,
+                    sections: prev.sections.map((s) =>
+                      s.id !== secId
+                        ? s
+                        : {
+                            ...s,
+                            elements: s.elements.map((e) =>
+                              e.id === elId && e.type === "text"
+                                ? {
+                                    ...e,
+                                    props: {
+                                      ...e.props,
+                                      richHtml,
+                                      content: plainText,
+                                    },
+                                  }
+                                : e
+                            ),
+                          }
+                    ),
+                  }),
+                  false
+                )
+              }
               onResizeSectionHeight={(secId, nextH) =>
                 mutateDoc(
                   (prev) => ({
@@ -1499,7 +1575,8 @@ export default function AboutUsStudio({
                   locked: !el.locked,
                 }))
               }
-            />
+              />
+            </div>
 
             {/* RIGHT INSPECTOR PANEL */}
             <InspectorPanel

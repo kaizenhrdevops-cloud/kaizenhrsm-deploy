@@ -590,7 +590,14 @@ export default function InspectorPanel({
               onChange={(e) =>
                 onUpdateElement(selectedSection.id, selectedElement.id, (el) =>
                   el.type === "text"
-                    ? { ...el, props: { ...el.props, content: e.target.value } }
+                    ? {
+                        ...el,
+                        props: {
+                          ...el.props,
+                          content: e.target.value,
+                          richHtml: undefined,
+                        },
+                      }
                     : el
                 )
               }
