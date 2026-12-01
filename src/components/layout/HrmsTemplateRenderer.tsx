@@ -1,7 +1,7 @@
 // src/components/layout/HrmsTemplateRenderer.tsx
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Container from "@/components/layout/Container";
@@ -320,7 +320,7 @@ function ClosingBannerBlock({
           : undefined,
         borderRadius: `${Math.max(cardRadius, 20)}px`,
       }}
-      className="relative overflow-hidden px-7 py-9 sm:px-11 sm:py-11 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
+      className="relative overflow-hidden px-7 py-9 sm:px-10 sm:py-11 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
     >
       {/* Top 3px Blue -> Gold -> Blue Accent Stripe */}
       <div
@@ -331,9 +331,9 @@ function ClosingBannerBlock({
         }}
       />
 
-      <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+      <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
         {/* Left: Amber-Dot Eyebrow + Large Bold Statement */}
-        <div className="w-full lg:max-w-[44%] shrink-0">
+        <div className="w-full min-w-0 lg:w-[41%] lg:shrink-0">
           {eyebrow && (
             <p
               className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]"
@@ -355,7 +355,7 @@ function ClosingBannerBlock({
 
           {richHtml && richHtml.trim() ? (
             <div
-              className={`mt-4 text-xl sm:text-[25px] font-bold leading-[1.35] tracking-tight [&_strong]:text-white [&_a]:text-amber-300 ${RICH_HTML_CLASSES}`}
+              className={`mt-4 text-xl sm:text-[24px] font-bold leading-[1.35] tracking-tight [&_strong]:text-white [&_a]:text-amber-300 ${RICH_HTML_CLASSES}`}
               style={{ color: safeText }}
               dangerouslySetInnerHTML={{
                 __html: sanitizeHrmsRichHtml(richHtml),
@@ -363,7 +363,7 @@ function ClosingBannerBlock({
             />
           ) : (
             <p
-              className="mt-4 text-xl sm:text-[25px] font-bold leading-[1.35] tracking-tight"
+              className="mt-4 text-xl sm:text-[24px] font-bold leading-[1.35] tracking-tight"
               style={{ color: safeText }}
             >
               {description}
@@ -371,29 +371,23 @@ function ClosingBannerBlock({
           )}
         </div>
 
-        {/* Right: Single Horizontal Row of Frosted Checkmark Pills + Optional CTAs */}
-        <div className="flex flex-col items-start gap-4 lg:items-end lg:flex-1">
+        {/* Right: Centered Pills that Always Fit Cleanly Inside Parent Box */}
+        <div className="w-full min-w-0 flex flex-col items-start gap-4 lg:flex-1 lg:items-end">
           {cleanPills.length > 0 && (
-            <div className="flex flex-wrap xl:flex-nowrap items-center gap-2.5">
+            <div className="w-full flex flex-wrap items-center justify-start gap-2.5 lg:justify-end">
               {cleanPills.map((pill, i) => (
                 <span
                   key={i}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-2.5 text-[13px] font-medium text-white/95 backdrop-blur-xs whitespace-nowrap"
+                  className="inline-flex max-w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2 text-center text-xs font-semibold leading-snug text-white/95 backdrop-blur-xs"
                 >
-                  <Check
-                    className="h-3.5 w-3.5 shrink-0"
-                    style={{ color: safeEyebrow }}
-                    strokeWidth={2.5}
-                    aria-hidden="true"
-                  />
-                  <span>{pill}</span>
+                  {pill}
                 </span>
               ))}
             </div>
           )}
 
           {(ctaLabel || secondaryCtaLabel) && (
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2.5 lg:justify-end">
               {ctaLabel && (
                 <Link
                   href={sanitizeHref(ctaHref || "/company/contact-us")}
