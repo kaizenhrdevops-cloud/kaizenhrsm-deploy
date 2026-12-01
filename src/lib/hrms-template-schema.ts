@@ -101,6 +101,7 @@ export type HrmsHeroConfig = {
 
 export type CapabilityCardItem = {
   id: string;
+  kicker?: string;
   icon: string;
   accent: HrmsCardAccent;
   title: string;

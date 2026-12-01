@@ -297,39 +297,51 @@ INSERT INTO "public"."hrms_templates" (
         "columns": 2,
         "cards": [
           {
-            "id": "card-1", "icon": "Users", "accent": "blue",
+            "id": "card-1",
+            "kicker": "UNIFIED PROFILE",
+            "icon": "Contact",
+            "accent": "blue",
             "title": "Centralized Employee Records",
-            "description": "Capture and organize every employee detail—from personal information and employment history to job assignments and benefits—in one reliable source of truth.",
+            "description": "Personnel Hub ensures that every employee detail—from personal information and statutory identifiers (EPF, SOCSO, EIS, LHDN/PCB) to employment history, job assignments, dependents, and benefits—is captured, organized, and always up to date in one unified profile.",
             "bullets": [
-              "Complete personal, statutory, job, and benefit profiles in one place",
-              "Chronological audit trail of career milestones and record updates"
+              "Complete lifecycle record from onboarding to offboarding",
+              "Statutory identifiers (EPF, SOCSO, EIS, LHDN/PCB) & dependent registry"
             ]
           },
           {
-            "id": "card-2", "icon": "FileCheck", "accent": "amber",
+            "id": "card-2",
+            "kicker": "DATA GOVERNANCE",
+            "icon": "Shield",
+            "accent": "amber",
             "title": "Smarter Data Management",
-            "description": "Quickly access records, generate reports, and stay compliant with statutory requirements while eliminating duplicate entry across HR modules.",
+            "description": "With intuitive search, instant workforce reporting, comprehensive audit trails, and role-based access security, HR teams retrieve verified records in seconds and stay continuously ready for statutory compliance.",
             "bullets": [
-              "Fast retrieval, structured reporting, and statutory readiness",
-              "Eliminates re-keying errors across core HR and operational modules"
+              "Granular role-based access control (RBAC) & field-level audit trails",
+              "Instant search, custom workforce queries & statutory reporting"
             ]
           },
           {
-            "id": "card-3", "icon": "TrendingUp", "accent": "indigo",
+            "id": "card-3",
+            "kicker": "ENTERPRISE SCALE",
+            "icon": "Building2",
+            "accent": "blue",
             "title": "Supporting Growth and Scalability",
-            "description": "Seamlessly add new hires, job roles, and departments so your HR foundation scales effortlessly alongside multi-branch enterprise expansion.",
+            "description": "As your organization evolves, Personnel Hub scales effortlessly alongside your expansion across new branches, subsidiaries, cost centers, departments, and job assignments.",
             "bullets": [
-              "Effortless onboarding of new hires, job roles, and departments",
-              "Adapts smoothly to multi-branch and growing enterprise operations"
+              "Multi-company, multi-branch & multi-cost-center architecture",
+              "Preserves full historical continuity across promotions & transfers"
             ]
           },
           {
-            "id": "card-4", "icon": "LayoutGrid", "accent": "sky",
+            "id": "card-4",
+            "kicker": "CONNECTED BACKBONE",
+            "icon": "Layers",
+            "accent": "blue",
             "title": "Foundation for Integration",
-            "description": "Connects seamlessly with Payroll, Leave, Time, Claims, Training, and Performance for consistent, trustworthy cross-module decision-making.",
+            "description": "Because it underpins every other module—Payroll, Leave, Time & Attendance, Training, and Performance Management—Personnel Hub acts as the living backbone of your entire HR ecosystem.",
             "bullets": [
-              "Connects seamlessly with Payroll, Leave, Training, and Performance",
-              "Delivers consistent, trustworthy data for strategic HR decisions"
+              "Real-time sync to Payroll, Leave, Time, Training & Performance",
+              "Trusted workforce intelligence for faster executive decisions"
             ]
           }
         ]

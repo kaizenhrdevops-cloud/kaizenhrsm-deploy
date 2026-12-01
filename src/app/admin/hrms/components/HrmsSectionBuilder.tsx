@@ -393,6 +393,13 @@ function SortableSectionCard({
                           </label>
                         </div>
 
+                        <input
+                          type="text"
+                          value={card.kicker || ""}
+                          onChange={(e) => updateCard({ kicker: e.target.value })}
+                          placeholder="Top-right tag e.g. UNIFIED PROFILE"
+                          className={INPUT_CLS}
+                        />
                         <input type="text" value={card.title} onChange={(e) => updateCard({ title: e.target.value })} placeholder="Card heading" className={INPUT_CLS} />
                         <textarea rows={3} value={card.description} onChange={(e) => updateCard({ description: e.target.value })} placeholder="Card description..." className={INPUT_CLS} />
 

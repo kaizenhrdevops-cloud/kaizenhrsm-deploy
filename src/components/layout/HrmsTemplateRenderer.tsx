@@ -1,7 +1,7 @@
 // src/components/layout/HrmsTemplateRenderer.tsx
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, ChevronDown } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Container from "@/components/layout/Container";
@@ -165,6 +165,13 @@ function ActionButton({
   );
 }
 
+const DEFAULT_CARD_KICKERS = [
+  "UNIFIED PROFILE",
+  "DATA GOVERNANCE",
+  "ENTERPRISE SCALE",
+  "CONNECTED BACKBONE",
+];
+
 function CapabilityCardsGrid({
   cards,
   columns = 2,
@@ -194,44 +201,74 @@ function CapabilityCardsGrid({
         const Icon = resolveHrmsIcon(
           card.icon || ROTATING_BLUEPRINT_ICONS[idx % ROTATING_BLUEPRINT_ICONS.length]
         );
-        const bullets = Array.isArray(card.bullets) ? card.bullets.filter((b) => b.trim() !== "") : [];
+        const bullets = Array.isArray(card.bullets)
+          ? card.bullets.filter((b) => b.trim() !== "")
+          : [];
+
+        const numLabel = String(idx + 1).padStart(2, "0");
+        const kickerText = (
+          card.kicker ||
+          DEFAULT_CARD_KICKERS[idx] ||
+          "CAPABILITY"
+        )
+          .trim()
+          .toUpperCase();
 
         return (
           <article
             key={card.id || idx}
             style={{ borderRadius: `${cardRadius}px` }}
-            className="group border border-slate-200/90 bg-white p-7 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
+            className="group flex flex-col justify-between border border-slate-200/80 bg-white p-7 sm:p-8 shadow-[0_8px_30px_rgba(15,37,68,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300/80 hover:shadow-[0_14px_38px_rgba(15,37,68,0.09)]"
           >
-            <div className="flex items-start gap-4">
-              <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition ${styles.iconBox}`}>
-                <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
+            <div>
+              {/* Top Row: Tinted Icon Box (Left) + Numbered Kicker (Right) */}
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ${styles.iconBox}`}
+                >
+                  <Icon className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                  {numLabel} &bull; {kickerText}
+                </span>
               </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-xl font-bold" style={{ color: headingColor }}>
-                  {card.title}
-                </h2>
-                {card.richHtml && card.richHtml.trim() ? (
-                  <div
-                    className={`mt-2.5 text-sm text-slate-600 sm:text-[15px] ${RICH_HTML_CLASSES}`}
-                    dangerouslySetInnerHTML={{ __html: sanitizeHrmsRichHtml(card.richHtml) }}
-                  />
-                ) : card.description ? (
-                  <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-[15px]">
-                    {card.description}
-                  </p>
-                ) : null}
-                {bullets.length > 0 && (
-                  <ul className="mt-4 space-y-1.5 text-xs font-medium text-slate-700 sm:text-sm">
-                    {bullets.map((bullet, bIdx) => (
-                      <li key={bIdx} className="flex items-center gap-2">
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${styles.bulletDot}`} />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+
+              {/* Full-Width Heading */}
+              <h2
+                className="text-xl sm:text-[22px] font-bold tracking-tight leading-snug"
+                style={{ color: headingColor }}
+              >
+                {card.title}
+              </h2>
+
+              {/* Full-Width Body Copy */}
+              {card.richHtml && card.richHtml.trim() ? (
+                <div
+                  className={`mt-3 text-sm sm:text-[15px] leading-[1.7] text-slate-600 ${RICH_HTML_CLASSES}`}
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeHrmsRichHtml(card.richHtml),
+                  }}
+                />
+              ) : card.description ? (
+                <p className="mt-3 text-sm sm:text-[15px] leading-[1.7] text-slate-600">
+                  {card.description}
+                </p>
+              ) : null}
             </div>
+
+            {/* Bottom Hairline Divider + Colored-Dot Bullet List */}
+            {bullets.length > 0 && (
+              <ul className="mt-6 pt-5 border-t border-slate-100 space-y-2.5 text-[13.5px] font-medium text-[#0F2544]/90">
+                {bullets.map((bullet, bIdx) => (
+                  <li key={bIdx} className="flex items-start gap-2.5">
+                    <span
+                      className={`mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${styles.bulletDot}`}
+                    />
+                    <span className="leading-snug">{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </article>
         );
       })}
@@ -269,55 +306,108 @@ function ClosingBannerBlock({
   cardRadius: number;
 }) {
   const cleanPills = pills.filter((p) => p.trim() !== "");
+  const safeBg = sanitizeCssColor(bgColor, "#0F2544");
+  const safeEyebrow = sanitizeCssColor(eyebrowColor, "#F59E0B");
+  const safeText = sanitizeCssColor(textColor, "#FFFFFF");
+  const isDefaultNavy = safeBg.toUpperCase() === "#0F2544";
 
   return (
     <div
-      style={{ backgroundColor: sanitizeCssColor(bgColor, "#0F2544"), borderRadius: `${cardRadius}px` }}
-      className="px-6 py-8 text-white shadow-lg sm:px-10"
+      style={{
+        backgroundColor: safeBg,
+        backgroundImage: isDefaultNavy
+          ? "linear-gradient(135deg, #0B1F3F 0%, #102B57 58%, #153872 100%)"
+          : undefined,
+        borderRadius: `${Math.max(cardRadius, 20)}px`,
+      }}
+      className="relative overflow-hidden px-7 py-9 sm:px-11 sm:py-11 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
     >
-      <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-        <div className="max-w-3xl">
+      {/* Top 3px Blue -> Gold -> Blue Accent Stripe */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+        style={{
+          backgroundImage: `linear-gradient(90deg, #2563EB 0%, ${safeEyebrow} 50%, #2563EB 100%)`,
+        }}
+      />
+
+      <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
+        {/* Left: Amber-Dot Eyebrow + Large Bold Statement */}
+        <div className="w-full lg:max-w-[44%] shrink-0">
           {eyebrow && (
-            <p className="text-xs font-bold uppercase tracking-widest" style={{ color: sanitizeCssColor(eyebrowColor, "#FCD34D") }}>
-              {eyebrow}
+            <p
+              className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]"
+              style={{ color: safeEyebrow }}
+            >
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: safeEyebrow }}
+              />
+              <span>{eyebrow}</span>
             </p>
           )}
+
           {title && title !== eyebrow && (
-            <h2 className="mt-1.5 text-xl font-bold text-white sm:text-2xl">{title}</h2>
+            <h2 className="mt-2.5 text-xl font-bold text-white sm:text-2xl">
+              {title}
+            </h2>
           )}
+
           {richHtml && richHtml.trim() ? (
             <div
-              className={`mt-2 text-lg font-medium leading-relaxed sm:text-xl [&_strong]:text-white [&_a]:text-amber-300 ${RICH_HTML_CLASSES}`}
-              style={{ color: sanitizeCssColor(textColor, "#F1F5F9") }}
-              dangerouslySetInnerHTML={{ __html: sanitizeHrmsRichHtml(richHtml) }}
+              className={`mt-4 text-xl sm:text-[25px] font-bold leading-[1.35] tracking-tight [&_strong]:text-white [&_a]:text-amber-300 ${RICH_HTML_CLASSES}`}
+              style={{ color: safeText }}
+              dangerouslySetInnerHTML={{
+                __html: sanitizeHrmsRichHtml(richHtml),
+              }}
             />
           ) : (
-            <p className="mt-2 text-lg font-medium leading-relaxed sm:text-xl" style={{ color: sanitizeCssColor(textColor, "#F1F5F9") }}>
+            <p
+              className="mt-4 text-xl sm:text-[25px] font-bold leading-[1.35] tracking-tight"
+              style={{ color: safeText }}
+            >
               {description}
             </p>
           )}
         </div>
 
-        <div className="flex flex-col items-start gap-3 lg:items-end">
+        {/* Right: Single Horizontal Row of Frosted Checkmark Pills + Optional CTAs */}
+        <div className="flex flex-col items-start gap-4 lg:items-end lg:flex-1">
           {cleanPills.length > 0 && (
-            <div className="flex flex-wrap gap-2.5 text-xs font-semibold">
+            <div className="flex flex-wrap xl:flex-nowrap items-center gap-2.5">
               {cleanPills.map((pill, i) => (
-                <span key={i} className="rounded-lg border border-white/15 bg-white/10 px-3.5 py-2 text-white">
-                  {pill}
+                <span
+                  key={i}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.08] px-4 py-2.5 text-[13px] font-medium text-white/95 backdrop-blur-xs whitespace-nowrap"
+                >
+                  <Check
+                    className="h-3.5 w-3.5 shrink-0"
+                    style={{ color: safeEyebrow }}
+                    strokeWidth={2.5}
+                    aria-hidden="true"
+                  />
+                  <span>{pill}</span>
                 </span>
               ))}
             </div>
           )}
+
           {(ctaLabel || secondaryCtaLabel) && (
             <div className="flex flex-wrap gap-2.5">
               {ctaLabel && (
-                <Link href={sanitizeHref(ctaHref || "/company/contact-us")} className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300">
+                <Link
+                  href={sanitizeHref(ctaHref || "/company/contact-us")}
+                  className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
+                >
                   <span>{ctaLabel}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               )}
               {secondaryCtaLabel && (
-                <Link href={sanitizeHref(secondaryCtaHref || "/company/contact-us")} className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20">
+                <Link
+                  href={sanitizeHref(secondaryCtaHref || "/company/contact-us")}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                >
                   {secondaryCtaLabel}
                 </Link>
               )}
