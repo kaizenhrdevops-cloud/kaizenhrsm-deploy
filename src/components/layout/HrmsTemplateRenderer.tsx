@@ -310,6 +310,7 @@ function ClosingBannerBlock({
   const safeEyebrow = sanitizeCssColor(eyebrowColor, "#F59E0B");
   const safeText = sanitizeCssColor(textColor, "#FFFFFF");
   const isDefaultNavy = safeBg.toUpperCase() === "#0F2544";
+  const singleRowDesktop = cleanPills.length <= 3;
 
   return (
     <div
@@ -320,7 +321,7 @@ function ClosingBannerBlock({
           : undefined,
         borderRadius: `${Math.max(cardRadius, 20)}px`,
       }}
-      className="relative overflow-hidden px-7 py-9 sm:px-10 sm:py-11 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
+      className="relative overflow-hidden px-6 py-8 sm:px-10 sm:py-11 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
     >
       {/* Top 3px Blue -> Gold -> Blue Accent Stripe */}
       <div
@@ -332,8 +333,8 @@ function ClosingBannerBlock({
       />
 
       <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
-        {/* Left: Amber-Dot Eyebrow + Large Bold Statement */}
-        <div className="w-full min-w-0 lg:w-[41%] lg:shrink-0">
+        {/* Left: Amber-Dot Eyebrow + Bold Statement */}
+        <div className="w-full min-w-0 lg:w-[36%] lg:shrink-0">
           {eyebrow && (
             <p
               className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]"
@@ -371,14 +372,18 @@ function ClosingBannerBlock({
           )}
         </div>
 
-        {/* Right: Centered Pills that Always Fit Cleanly Inside Parent Box */}
-        <div className="w-full min-w-0 flex flex-col items-start gap-4 lg:flex-1 lg:items-end">
+        {/* Right: 1 Horizontal Row on Desktop, 1 Vertical Column on Mobile */}
+        <div className="w-full min-w-0 flex flex-col items-stretch gap-4 lg:flex-1 lg:items-end">
           {cleanPills.length > 0 && (
-            <div className="w-full flex flex-wrap items-center justify-start gap-2.5 lg:justify-end">
+            <div
+              className={`w-full flex flex-col gap-2.5 lg:w-auto lg:flex-row lg:items-center lg:justify-end ${
+                singleRowDesktop ? "lg:flex-nowrap" : "lg:flex-wrap"
+              }`}
+            >
               {cleanPills.map((pill, i) => (
                 <span
                   key={i}
-                  className="inline-flex max-w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2 text-center text-xs font-semibold leading-snug text-white/95 backdrop-blur-xs"
+                  className="w-full lg:w-auto inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 text-center text-xs xl:text-[13px] font-medium leading-snug text-white/95 backdrop-blur-xs lg:whitespace-nowrap"
                 >
                   {pill}
                 </span>
@@ -387,11 +392,11 @@ function ClosingBannerBlock({
           )}
 
           {(ctaLabel || secondaryCtaLabel) && (
-            <div className="flex flex-wrap gap-2.5 lg:justify-end">
+            <div className="flex flex-col sm:flex-row gap-2.5 lg:justify-end">
               {ctaLabel && (
                 <Link
                   href={sanitizeHref(ctaHref || "/company/contact-us")}
-                  className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
                 >
                   <span>{ctaLabel}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -400,7 +405,7 @@ function ClosingBannerBlock({
               {secondaryCtaLabel && (
                 <Link
                   href={sanitizeHref(secondaryCtaHref || "/company/contact-us")}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
                 >
                   {secondaryCtaLabel}
                 </Link>
