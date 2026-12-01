@@ -7,14 +7,17 @@ import { useRouter } from "next/navigation";
 import { getBrowserClient } from "@/lib/client";
 import {
   PlusCircle,
-  Edit,
+  Pencil,
   Trash2,
   FileText,
-  CheckCheck,
-  Edit3,
+  Rocket,
   Send,
+  Search,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  Check,
 } from "lucide-react";
-import DataTable, { type Column } from "@/components/shared/DataTable";
 import ConfirmDeleteModal from "@/components/shared/ConfirmDeleteModal";
 import { createPost, deletePost } from "../posts/actions";
 import ConfirmSendModal from "./ConfirmSendModal";
@@ -36,18 +39,22 @@ export type PostWithAuthor = {
   } | null;
 };
 
+const ITEMS_PER_PAGE = 10;
+
 export default function PostsClient({ posts }: { posts: PostWithAuthor[] }) {
   const router = useRouter();
   const [isCreating, setIsCreating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [postToDelete, setPostToDelete] = useState<PostWithAuthor | null>(null);
+
+  const [activeTab, setActiveTab] = useState<"all" | "myPosts">("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [activeTab, setActiveTab] = useState<"all" | "myPosts">("all");
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
-  // --- 1. ADD STATE TO HOLD THE USER'S ROLE ---
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
 
   const [isSendModalOpen, setIsSendModalOpen] = useState(false);
@@ -55,7 +62,6 @@ export default function PostsClient({ posts }: { posts: PostWithAuthor[] }) {
 
   const supabase = getBrowserClient();
 
-  // --- 2. UPDATE THIS useEffect TO FETCH THE ROLE ---
   useEffect(() => {
     const getUser = async () => {
       const {
@@ -64,7 +70,6 @@ export default function PostsClient({ posts }: { posts: PostWithAuthor[] }) {
       setCurrentUserId(user?.id || null);
 
       if (user) {
-        // Also fetch the user's profile to get their role
         const { data: profile } = await supabase
           .from("profiles")
           .select("role")
@@ -73,10 +78,9 @@ export default function PostsClient({ posts }: { posts: PostWithAuthor[] }) {
         setCurrentUserRole(profile?.role || null);
       }
     };
-    getUser();
-  }, [supabase, supabase.auth]); // Added supabase to dependency array
+    void getUser();
+  }, [supabase]);
 
-  // ... (handleCreatePost, handleOpenDeleteModal, handleOpenSendModal, handleDeleteConfirm... all stay the same) ...
   const handleCreatePost = async (category: "blog" | "development") => {
     setIsCreating(true);
     const result = await createPost(category);
@@ -100,139 +104,377 @@ export default function PostsClient({ posts }: { posts: PostWithAuthor[] }) {
 
   const handleDeleteConfirm = async () => {
     if (!postToDelete) return;
-
     setIsDeleting(true);
     const result = await deletePost(postToDelete.id);
     if (!result.success) {
       toast.error(result.message || "Failed to delete post.");
+    } else {
+      toast.success("Post deleted.");
+      router.refresh();
     }
     setIsDeleting(false);
     setIsDeleteModalOpen(false);
     setPostToDelete(null);
   };
 
-  const finalFilteredPosts = useMemo(() => {
-    const tabFiltered =
-      activeTab === "all"
-        ? posts
-        : posts.filter((post) => post.author_id === currentUserId);
-
-    return tabFiltered.filter((post) => {
-      const statusMatch =
-        statusFilter === "all" || post.status === statusFilter;
-      const categoryMatch =
-        categoryFilter === "all" || post.category === categoryFilter;
-      return statusMatch && categoryMatch;
-    });
-  }, [posts, statusFilter, categoryFilter, activeTab, currentUserId]);
-
   const stats = useMemo(() => {
     const total = posts.length;
-    const published = posts.filter(
-      (post) => post.status === "published"
-    ).length;
-    const drafts = posts.filter((post) => post.status === "draft").length;
-    return { total, published, drafts };
-  }, [posts]);
+    const published = posts.filter((p) => p.status === "published").length;
+    const drafts = posts.filter((p) => p.status === "draft").length;
+    const myCount = posts.filter((p) => p.author_id === currentUserId).length;
+    return { total, published, drafts, myCount };
+  }, [posts, currentUserId]);
 
-  const columns: Column<PostWithAuthor>[] = [
-    {
-      key: "title",
-      label: "Title",
-      sortable: true,
-      render: (post) => (
-        <span className="font-medium text-slate-900 dark:text-white">
-          {post.title}
-        </span>
-      ),
-    },
-    {
-      key: "category",
-      label: "Category",
-      sortable: true,
-      render: (post) => (
-        <span className="capitalize">{post.category || "N/A"}</span>
-      ),
-    },
-    {
-      key: "status",
-      label: "Status",
-      sortable: true,
-      render: (post) => (
-        <span
-          className={`px-2 py-1 text-xs font-semibold rounded-full ${
-            post.status === "published"
-              ? "bg-green-100 text-green-800"
-              : "bg-yellow-100 text-yellow-800"
-          }`}
-        >
-          {post.status
-            ? post.status.charAt(0).toUpperCase() + post.status.slice(1)
-            : "N/A"}
-        </span>
-      ),
-    },
-    {
-      key: "author",
-      label: "Author",
-      sortable: true,
-      render: (post) => post.author?.full_name || post.author?.email || "N/A",
-    },
-    {
-      key: "published_at",
-      label: "Published Date",
-      sortable: true,
-      render: (post) =>
-        post.published_at
-          ? new Date(post.published_at).toLocaleDateString("en-GB")
-          : "Not Published",
-    },
-  ];
+  const filteredPosts = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return posts.filter((post) => {
+      if (activeTab === "myPosts" && post.author_id !== currentUserId) {
+        return false;
+      }
+      if (statusFilter !== "all" && post.status !== statusFilter) return false;
+      if (categoryFilter !== "all" && post.category !== categoryFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const authorText =
+        `${post.author?.full_name || ""} ${post.author?.email || ""}`.toLowerCase();
+      return (
+        (post.title || "").toLowerCase().includes(q) ||
+        (post.slug || "").toLowerCase().includes(q) ||
+        (post.category || "").toLowerCase().includes(q) ||
+        authorText.includes(q)
+      );
+    });
+  }, [
+    posts,
+    activeTab,
+    currentUserId,
+    statusFilter,
+    categoryFilter,
+    searchTerm,
+  ]);
 
-  const filterControls = (
-    <div className="flex flex-col w-full gap-2 sm:flex-row sm:w-auto">
-      <select
-        value={statusFilter}
-        onChange={(e) => setStatusFilter(e.target.value)}
-        className="w-full sm:w-40 px-3 py-2 border rounded-lg bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
-      >
-        <option value="all">All Statuses</option>
-        <option value="published">Published</option>
-        <option value="draft">Draft</option>
-      </select>
-      <select
-        value={categoryFilter}
-        onChange={(e) => setCategoryFilter(e.target.value)}
-        className="w-full sm:w-40 px-3 py-2 border rounded-lg bg-white dark:bg-slate-700 border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-white"
-      >
-        <option value="all">All Categories</option>
-        <option value="blog">Blog</option>
-        <option value="development">Development</option>
-      </select>
-    </div>
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPosts.length / ITEMS_PER_PAGE)
   );
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, statusFilter, categoryFilter, searchTerm, posts]);
+
+  const paginatedPosts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredPosts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredPosts, currentPage]);
+
+  const showingFrom =
+    filteredPosts.length === 0 ? 0 : (currentPage - 1) * ITEMS_PER_PAGE + 1;
+  const showingTo = Math.min(currentPage * ITEMS_PER_PAGE, filteredPosts.length);
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          icon={FileText}
-          title="Total Posts"
-          value={stats.total}
-          color="text-blue-400"
-        />
-        <StatCard
-          icon={CheckCheck}
-          title="Published"
-          value={stats.published}
-          color="text-green-400"
-        />
-        <StatCard
-          icon={Edit3}
-          title="Drafts"
-          value={stats.drafts}
-          color="text-yellow-400"
-        />
+    <div className="space-y-6 max-w-6xl">
+      {/* OVERVIEW HEADER CARD (NavigationManager Style) */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Blog &amp; Development Posts
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Create, edit, publish, and dispatch newsletter broadcasts for
+              website articles.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleCreatePost("blog")}
+              disabled={isCreating}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <PlusCircle size={15} />
+              <span>New Blog Post</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleCreatePost("development")}
+              disabled={isCreating}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg shadow-xs disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <PlusCircle size={15} />
+              <span>New Development Post</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Status Summary Strip */}
+        <div className="px-5 py-3 bg-teal-50/40 dark:bg-teal-950/20 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-teal-900 dark:text-teal-200 mr-1">
+            Summary:
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium border bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700">
+            Total: <strong>{stats.total}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Published: <strong>{stats.published}</strong>
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60">
+            Drafts: <strong>{stats.drafts}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* SEGMENTED PILL TABS + FILTERS */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 self-start">
+          <button
+            type="button"
+            onClick={() => setActiveTab("all")}
+            className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
+              activeTab === "all"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            All Posts ({stats.total})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("myPosts")}
+            className={`px-4 py-1.5 text-sm font-semibold rounded-md transition-colors cursor-pointer ${
+              activeTab === "myPosts"
+                ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+            }`}
+          >
+            My Posts ({stats.myCount})
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+            className="px-3 py-1.5 text-xs font-semibold border rounded-lg bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
+          >
+            <option value="all">All Statuses</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+          </select>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+            className="px-3 py-1.5 text-xs font-semibold border rounded-lg bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
+          >
+            <option value="all">All Categories</option>
+            <option value="blog">Blog</option>
+            <option value="development">Development</option>
+          </select>
+
+          <div className="relative sm:w-60">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search posts..."
+              className="w-full pl-9 pr-8 py-1.5 text-xs border rounded-lg bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* UNIFIED LIST CARD (NavigationManager exact row language) */}
+      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+        <div className="divide-y divide-slate-100 dark:divide-slate-700">
+          {paginatedPosts.length === 0 ? (
+            <div className="p-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              No posts found matching your filters.
+            </div>
+          ) : (
+            paginatedPosts.map((post, idx) => {
+              const isPublished = post.status === "published";
+              const isDev = post.category === "development";
+              const rowNumber = (currentPage - 1) * ITEMS_PER_PAGE + idx + 1;
+              const authorLabel =
+                post.author?.full_name || post.author?.email || "Unknown";
+
+              return (
+                <div
+                  key={post.id}
+                  className={`p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
+                    !isPublished
+                      ? "bg-slate-50/70 dark:bg-slate-900/30"
+                      : "hover:bg-slate-50/50 dark:hover:bg-slate-800/60"
+                  }`}
+                >
+                  {/* Left: Index + Icon + Title & Metadata Pills */}
+                  <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                        {rowNumber}
+                      </span>
+                      <div
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                          isDev
+                            ? "bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800 text-purple-600 dark:text-purple-300"
+                            : "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-300"
+                        }`}
+                      >
+                        {isDev ? <Rocket size={16} /> : <FileText size={16} />}
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => router.push(`/admin/editor/${post.id}`)}
+                          className="text-left text-base font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer truncate max-w-full"
+                        >
+                          {post.title || "Untitled Post"}
+                        </button>
+
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            isPublished
+                              ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                              : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                          }`}
+                        >
+                          {isPublished ? "Published" : "Draft"}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span
+                          className={`px-2 py-0.5 rounded font-medium capitalize ${
+                            isDev
+                              ? "bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300"
+                              : "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
+                          }`}
+                        >
+                          {post.category || "Blog"}
+                        </span>
+
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                          By {authorLabel}
+                        </span>
+
+                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                          {post.published_at
+                            ? `Published ${new Date(post.published_at).toLocaleDateString("en-GB")}`
+                            : "Not Published"}
+                        </span>
+
+                        {post.newsletter_sent_at && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 font-medium">
+                            <Check size={11} />
+                            Newsletter Sent{" "}
+                            {new Date(
+                              post.newsletter_sent_at
+                            ).toLocaleDateString("en-GB")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: Standardized NavigationManager Tinted Action Buttons */}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 pl-10 sm:pl-0">
+                    <button
+                      type="button"
+                      onClick={() => router.push(`/admin/editor/${post.id}`)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                    >
+                      <Pencil size={13} />
+                      Edit
+                    </button>
+
+                    {currentUserRole === "super_admin" && isPublished && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSendModal(post)}
+                        disabled={Boolean(post.newsletter_sent_at)}
+                        title={
+                          post.newsletter_sent_at
+                            ? `Sent on ${new Date(post.newsletter_sent_at).toLocaleDateString("en-GB")}`
+                            : "Schedule or send newsletter"
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      >
+                        <Send size={13} />
+                        {post.newsletter_sent_at ? "Sent" : "Newsletter"}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenDeleteModal(post)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-800/70 bg-red-50/70 dark:bg-red-950/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Footer & Pagination */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 text-xs text-slate-500 dark:text-slate-400">
+          <span>
+            {filteredPosts.length === 0
+              ? "0 posts"
+              : `Showing ${showingFrom}–${showingTo} of ${filteredPosts.length}`}
+          </span>
+
+          {totalPages > 1 && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronLeft size={14} /> Previous
+              </button>
+              <span className="font-semibold tabular-nums">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
+                disabled={currentPage === totalPages}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 cursor-pointer"
+              >
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <ConfirmDeleteModal
@@ -253,139 +495,10 @@ export default function PostsClient({ posts }: { posts: PostWithAuthor[] }) {
           post={postToSend}
           onSendComplete={() => {
             setIsSendModalOpen(false);
-            router.refresh(); // This will re-fetch posts and update the "Send" button
+            router.refresh();
           }}
         />
       )}
-
-      <div className="flex border-b border-slate-700">
-        <button
-          onClick={() => setActiveTab("all")}
-          className={`px-4 py-2 text-sm font-medium ${
-            activeTab === "all"
-              ? "border-b-2 border-blue-500 text-white"
-              : "text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          All Posts
-        </button>
-        <button
-          onClick={() => setActiveTab("myPosts")}
-          className={`px-4 py-2 text-sm font-medium ${
-            activeTab === "myPosts"
-              ? "border-b-2 border-blue-500 text-white"
-              : "text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          My Posts
-        </button>
-      </div>
-
-      <DataTable
-        data={finalFilteredPosts}
-        columns={columns}
-        searchable={true}
-        searchKeys={["title", "category", "status"]}
-        filterControls={filterControls}
-        pagination={true}
-        itemsPerPage={10}
-        actionsAlign="center"
-        headerActions={
-          <div className="flex gap-2">
-            <button
-              onClick={() => handleCreatePost("blog")}
-              disabled={isCreating}
-              className="inline-flex items-center justify-center px-4 py-2 space-x-2 text-sm font-semibold text-white transition-colors bg-blue-600 rounded-lg shadow-sm hover:bg-blue-700 disabled:opacity-50"
-            >
-              <PlusCircle size={20} />
-              <span>New Blog Post</span>
-            </button>
-            <button
-              onClick={() => handleCreatePost("development")}
-              disabled={isCreating}
-              className="inline-flex items-center justify-center px-4 py-2 space-x-2 text-sm font-semibold text-white transition-colors bg-purple-600 rounded-lg shadow-sm hover:bg-purple-700 disabled:opacity-50"
-            >
-              <PlusCircle size={20} />
-              <span>New Development Post</span>
-            </button>
-          </div>
-        }
-        actions={(post) => (
-          // --- 3. WRAP THE "Send" BUTTON IN THE ROLE CHECK ---
-          <div className="inline-flex items-center justify-center gap-1">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/admin/editor/${post.id}`);
-              }}
-              className="p-2 text-blue-600 rounded hover:bg-blue-50 dark:hover:bg-gray-700"
-              title="Edit"
-            >
-              <Edit className="w-5 h-5" />
-            </button>
-
-            {/* THIS IS THE NEW LOGIC */}
-            {currentUserRole === "super_admin" &&
-              post.status === "published" && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenSendModal(post);
-                  }}
-                  disabled={!!post.newsletter_sent_at}
-                  className="p-2 text-green-600 rounded hover:bg-green-50 dark:hover:bg-gray-700 disabled:text-gray-400 disabled:cursor-not-allowed"
-                  title={
-                    post.newsletter_sent_at
-                      ? `Sent on ${new Date(
-                          post.newsletter_sent_at
-                        ).toLocaleDateString()}`
-                      : "Send newsletter"
-                  }
-                >
-                  <Send className="w-5 h-5" />
-                </button>
-              )}
-
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleOpenDeleteModal(post);
-              }}
-              className="p-2 text-red-600 rounded hover:bg-red-50 dark:hover:bg-gray-700"
-              title="Delete"
-            >
-              <Trash2 className="w-5 h-5" />
-            </button>
-          </div>
-        )}
-        emptyMessage="No posts found. Create one to get started."
-      />
-    </div>
-  );
-}
-
-function StatCard({
-  icon: Icon,
-  title,
-  value,
-  color,
-}: {
-  icon: any;
-  title: string;
-  value: number;
-  color: string;
-}) {
-  return (
-    <div className="p-4 bg-gray-800 border border-gray-700 rounded-lg">
-      <div className="flex items-center gap-3">
-        <div className={`flex-shrink-0 p-2 bg-gray-700 rounded-md ${color}`}>
-          <Icon className="w-5 h-5" />
-        </div>
-        <div>
-          <div className="text-sm font-medium text-gray-400">{title}</div>
-          <div className="text-2xl font-bold text-white">{value}</div>
-        </div>
-      </div>
     </div>
   );
 }
