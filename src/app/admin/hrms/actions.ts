@@ -1,23 +1,44 @@
 // src/app/admin/hrms/actions.ts
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/server";
 import { getServiceClient } from "@/lib/supabase-admin";
-import type { Database } from "@/types/supabase";
+import { PUBLIC_HRMS_TAG } from "@/lib/cache-tags";
+import {
+  DEFAULT_HUB_SPOKE_DIAGRAM,
+  convertStructuredToFreeformDoc,
+  normalizeHeroConfig,
+  normalizeSectionConfig,
+  normalizeTemplateRow,
+  normalizeTemplateTheme,
+  type HrmsEditorMode,
+  type HrmsHeroConfig,
+  type HrmsSectionConfig,
+  type HrmsSectionType,
+  type HrmsTemplateTheme,
+} from "@/lib/hrms-template-schema";
+import {
+  normalizeFreeformDocument,
+  type FreeformDocument,
+} from "@/data/about-us-defaults";
+import type { Database, Json } from "@/types/supabase";
 
 type HrmsModule = Database["public"]["Tables"]["hrms_modules"]["Row"];
 type HrmsFeature = Database["public"]["Tables"]["hrms_features"]["Row"];
 
 export type HrmsFeatureInput = {
   id?: string;
+  section_type: HrmsSectionType;
   title: string;
+  subtitle: string;
   description: string;
-  layout: string;
-  media_type: string;
+  layout: "center" | "left-media" | "right-media" | "full-width";
+  media_type: "none" | "image" | "video";
   media_src: string;
   media_alt: string;
   bg_color: string;
+  config: HrmsSectionConfig;
 };
 
 export type HrmsModuleInput = {
@@ -32,13 +53,34 @@ export type HrmsModuleInput = {
   icon_name: string;
   outro_text: string;
   status: string;
+  editor_mode: HrmsEditorMode;
+  template_id: string | null;
+  use_custom_theme: boolean;
+  custom_theme: HrmsTemplateTheme | null;
+  hero_config: HrmsHeroConfig;
+  freeform_doc: FreeformDocument | null;
+};
+
+export type HrmsModuleListItem = {
+  slug: string;
+  name: string;
+  tagline: string;
+  image_src: string;
+  outro_text: string | null;
+  status: string;
+  created_at: string | null;
+  updated_at: string | null;
+  feature_count: number;
+  order_index: number;
+  editor_mode: HrmsEditorMode;
+  template_id: string | null;
+  template_name: string | null;
+  use_custom_theme: boolean;
 };
 
 async function requireStaff() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { supabase, user: null as null, error: "Not authenticated" };
 
   const { data: profile } = await supabase
@@ -59,36 +101,35 @@ async function requireStaff() {
 
 export async function getHrmsModules(): Promise<{
   success: boolean;
-  // Omit newer columns: the list select stays explicit so it keeps working
-  // before the newer migrations are applied (the editor loads them via
-  // getHrmsModule's select("*") instead).
-  modules: (Omit<
-    HrmsModule,
-    "image_ratio" | "hero_bg" | "nav_description" | "icon_name" | "order_index"
-  > & {
-    feature_count: number;
-    order_index: number;
-  })[];
+  modules: HrmsModuleListItem[];
   message: string;
 }> {
   const { error } = await requireStaff();
   if (error) return { success: false, modules: [], message: error };
 
   const adminClient = getServiceClient();
-
-  // Select module fields ordered directly by order_index
-  const { data: modules, error: modError } = await adminClient
+  const { data: rawMods, error: modError } = await adminClient
     .from("hrms_modules")
-    .select("slug, name, tagline, image_src, outro_text, status, created_at, updated_at, order_index")
+    .select("*")
     .order("order_index", { ascending: true });
 
-  if (modError || !modules) {
-    return { success: false, modules: [], message: modError?.message || "Failed to load" };
+  if (modError || !rawMods) {
+    return { success: false, modules: [], message: modError?.message || "Failed to load modules." };
   }
 
-  const { data: counts } = await adminClient
-    .from("hrms_features")
-    .select("module_slug");
+  const [{ data: counts }, templateNameMap] = await Promise.all([
+    adminClient.from("hrms_features").select("module_slug"),
+    (async () => {
+      const map = new Map<string, string>();
+      try {
+        const { data: tpls } = await adminClient.from("hrms_templates").select("id, name");
+        for (const t of tpls ?? []) map.set(t.id, t.name);
+      } catch {
+        // pre-migration safe
+      }
+      return map;
+    })(),
+  ]);
 
   const countBySlug = new Map<string, number>();
   (counts || []).forEach((r: { module_slug: string }) =>
@@ -97,11 +138,26 @@ export async function getHrmsModules(): Promise<{
 
   return {
     success: true,
-    modules: modules.map((m, i) => ({
-      ...m,
-      feature_count: countBySlug.get(m.slug) || 0,
-      order_index: typeof m.order_index === "number" ? m.order_index : i,
-    })),
+    modules: rawMods.map((m, i) => {
+      const row = m as unknown as Record<string, unknown>;
+      const tid = typeof row.template_id === "string" ? row.template_id : null;
+      return {
+        slug: String(row.slug || ""),
+        name: String(row.name || ""),
+        tagline: String(row.tagline || ""),
+        image_src: String(row.image_src || ""),
+        outro_text: typeof row.outro_text === "string" ? row.outro_text : null,
+        status: String(row.status || "draft"),
+        created_at: typeof row.created_at === "string" ? row.created_at : null,
+        updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
+        feature_count: countBySlug.get(String(row.slug || "")) || 0,
+        order_index: typeof row.order_index === "number" ? row.order_index : i,
+        editor_mode: row.editor_mode === "freeform" ? "freeform" : "structured",
+        template_id: tid,
+        template_name: tid ? templateNameMap.get(tid) ?? null : null,
+        use_custom_theme: Boolean(row.use_custom_theme),
+      };
+    }),
     message: "ok",
   };
 }
@@ -119,23 +175,17 @@ export async function reorderHrmsModules(orderedSlugs: string[]): Promise<{
 
   const adminClient = getServiceClient();
 
-  // 1. Update order_index on hrms_modules with service role client (bypasses RLS)
-  const updatePromises = orderedSlugs.map((slug, idx) =>
-    adminClient
-      .from("hrms_modules")
-      .update({ order_index: idx })
-      .eq("slug", slug)
+  await Promise.all(
+    orderedSlugs.map((slug, idx) =>
+      adminClient.from("hrms_modules").update({ order_index: idx }).eq("slug", slug)
+    )
   );
-  await Promise.all(updatePromises);
 
-  // 2. Also save to system_settings for redundancy
   await adminClient
     .from("system_settings")
-    .upsert(
-      { key: "hrms_module_order", value: orderedSlugs },
-      { onConflict: "key" }
-    );
+    .upsert({ key: "hrms_module_order", value: orderedSlugs }, { onConflict: "key" });
 
+  revalidateTag(PUBLIC_HRMS_TAG);
   revalidatePath("/admin/hrms");
   revalidatePath("/api/hrms-nav");
   revalidatePath("/", "layout");
@@ -150,53 +200,155 @@ export async function getHrmsModule(slug: string): Promise<{
   features: HrmsFeature[];
   message: string;
 }> {
-  const { supabase, error } = await requireStaff();
+  const { error } = await requireStaff();
   if (error) return { success: false, module: null, features: [], message: error };
 
-  const { data: module, error: modError } = await supabase
+  const adminClient = getServiceClient();
+  const { data: mod, error: modError } = await adminClient
     .from("hrms_modules")
     .select("*")
     .eq("slug", slug)
     .single();
 
-  if (modError || !module) {
+  if (modError || !mod) {
     return { success: false, module: null, features: [], message: "Module not found" };
   }
 
-  const { data: features } = await supabase
+  const { data: features } = await adminClient
     .from("hrms_features")
     .select("*")
     .eq("module_slug", slug)
     .order("order_index", { ascending: true });
 
-  return { success: true, module, features: features || [], message: "ok" };
+  return { success: true, module: mod, features: features || [], message: "ok" };
 }
 
-export async function createHrmsModule(slug: string, name: string) {
+export async function createHrmsModule(
+  slug: string,
+  name: string,
+  options?: { templateId?: string | null; editorMode?: HrmsEditorMode }
+) {
   const cleanSlug = slug.trim().toLowerCase();
   if (!/^[a-z0-9-]+$/.test(cleanSlug)) {
     return { success: false, message: "Slug: lowercase letters, numbers, hyphens only." };
   }
-  if (!name.trim()) {
-    return { success: false, message: "Name is required." };
-  }
+  const cleanName = name.trim();
+  if (!cleanName) return { success: false, message: "Name is required." };
 
-  const { supabase, error } = await requireStaff();
+  const { error } = await requireStaff();
   if (error) return { success: false, message: error };
 
-  const { error: insError } = await supabase.from("hrms_modules").insert({
-    slug: cleanSlug,
-    name: name.trim(),
-    status: "draft",
-  });
+  const adminClient = getServiceClient();
 
-  if (insError) {
-    return { success: false, message: insError.message };
+  let chosenTemplate = null;
+  try {
+    if (options?.templateId) {
+      const { data: tpl } = await adminClient
+        .from("hrms_templates")
+        .select("*")
+        .eq("id", options.templateId)
+        .maybeSingle();
+      if (tpl) chosenTemplate = normalizeTemplateRow(tpl as unknown as Record<string, unknown>);
+    } else if (!options?.editorMode) {
+      const { data: defTpl } = await adminClient
+        .from("hrms_templates")
+        .select("*")
+        .eq("is_default", true)
+        .limit(1)
+        .maybeSingle();
+      if (defTpl) chosenTemplate = normalizeTemplateRow(defTpl as unknown as Record<string, unknown>);
+    }
+  } catch {
+    chosenTemplate = null;
   }
 
-  // Append new slug to system_settings order
+  const editorMode: HrmsEditorMode = options?.editorMode || chosenTemplate?.mode || "structured";
+
+  const { data: lastRow } = await adminClient
+    .from("hrms_modules")
+    .select("order_index")
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const nextOrder = typeof lastRow?.order_index === "number" ? lastRow.order_index + 1 : 0;
+
+  const initialHero: HrmsHeroConfig = chosenTemplate
+    ? {
+        ...chosenTemplate.hero_defaults,
+        diagram: chosenTemplate.hero_defaults.diagram
+          ? { ...chosenTemplate.hero_defaults.diagram, hubTitle: cleanName.toUpperCase() }
+          : { ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: cleanName.toUpperCase() },
+      }
+    : {
+        eyebrow: "Core HR Foundation",
+        subtitle: "Enterprise HRMS Module",
+        visualType: "diagram",
+        diagram: { ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: cleanName.toUpperCase() },
+      };
+
+  const initialFreeform: FreeformDocument | null =
+    editorMode === "freeform"
+      ? chosenTemplate?.freeform_doc
+        ? structuredClone(chosenTemplate.freeform_doc)
+        : convertStructuredToFreeformDoc({
+            name: cleanName,
+            tagline: `Explore ${cleanName} in Kaizen HRMS.`,
+            hero_config: initialHero,
+            sections: chosenTemplate?.starter_sections || [],
+          })
+      : null;
+
+  const insertPayload: Record<string, unknown> = {
+    slug: cleanSlug,
+    name: cleanName,
+    status: "draft",
+    order_index: nextOrder,
+    editor_mode: editorMode,
+    template_id: chosenTemplate?.id ?? null,
+    use_custom_theme: false,
+    hero_config: initialHero as unknown as Json,
+    freeform_doc: initialFreeform as unknown as Json,
+  };
+
+  let insError = (
+    await adminClient
+      .from("hrms_modules")
+      .insert(insertPayload as Database["public"]["Tables"]["hrms_modules"]["Insert"])
+  ).error;
+
+  if (insError && /editor_mode|template_id|hero_config|freeform_doc/i.test(insError.message)) {
+    insError = (
+      await adminClient.from("hrms_modules").insert({
+        slug: cleanSlug,
+        name: cleanName,
+        status: "draft",
+        order_index: nextOrder,
+      })
+    ).error;
+  }
+
+  if (insError) return { success: false, message: insError.message };
+
+  if (editorMode === "structured" && chosenTemplate && chosenTemplate.starter_sections.length > 0) {
+    const starterRows = chosenTemplate.starter_sections.map((s, idx) => ({
+      module_slug: cleanSlug,
+      section_type: s.section_type,
+      title: s.title,
+      subtitle: s.subtitle,
+      description: s.description,
+      layout: s.layout,
+      media_type: s.media_type,
+      media_src: s.media_src,
+      media_alt: s.media_alt,
+      bg_color: s.bg_color || "bg-white",
+      config: s.config as unknown as Json,
+      order_index: idx,
+    }));
+    await adminClient.from("hrms_features").insert(starterRows);
+  }
+
   try {
-    const { data: orderSetting } = await supabase
+    const { data: orderSetting } = await adminClient
       .from("system_settings")
       .select("value")
       .eq("key", "hrms_module_order")
@@ -208,122 +360,135 @@ export async function createHrmsModule(slug: string, name: string) {
         : JSON.parse(orderSetting.value as string);
       if (!currentList.includes(cleanSlug)) {
         currentList.push(cleanSlug);
-        await supabase
+        await adminClient
           .from("system_settings")
           .update({ value: currentList, updated_at: new Date().toISOString() })
           .eq("key", "hrms_module_order");
       }
     }
-  } catch {}
+  } catch {
+    // ignore
+  }
 
+  revalidateTag(PUBLIC_HRMS_TAG);
   revalidatePath("/admin/hrms");
+  revalidatePath("/admin/hrms/templates");
   revalidatePath("/api/hrms-nav");
   return { success: true, message: "Module created.", slug: cleanSlug };
 }
 
 export async function saveHrmsModule(
   originalSlug: string,
-  module: HrmsModuleInput,
+  moduleData: HrmsModuleInput,
   features: HrmsFeatureInput[]
 ) {
-  const cleanSlug = module.slug.trim().toLowerCase();
+  const cleanSlug = moduleData.slug.trim().toLowerCase();
   if (!/^[a-z0-9-]+$/.test(cleanSlug)) {
     return { success: false, message: "Slug: lowercase letters, numbers, hyphens only." };
   }
-  if (!module.name.trim()) {
-    return { success: false, message: "Name is required." };
-  }
+  if (!moduleData.name.trim()) return { success: false, message: "Name is required." };
 
-  const { supabase, error } = await requireStaff();
+  const { error } = await requireStaff();
   if (error) return { success: false, message: error };
 
-  // Rename safe: features.module_slug follows via ON UPDATE CASCADE.
-  const baseUpdate = {
-    slug: cleanSlug,
-    name: module.name.trim(),
-    tagline: module.tagline,
-    image_src: module.image_src,
-    outro_text: module.outro_text || null,
-    status: module.status,
-    updated_at: new Date().toISOString(),
-  };
-  // Newer columns (absent until their migrations are applied). Drop each
-  // missing one and retry, so a partially-migrated DB still saves every
-  // column it does have instead of failing the whole save.
-  const payload = {
-    ...baseUpdate,
-    image_ratio: module.image_ratio || "4:1",
-    hero_bg: module.hero_bg || "bg-white",
-    nav_description: module.nav_description || "",
-    icon_name: module.icon_name || "",
-    card_image_src: module.card_image_src || "",
-  };
-  const NEW_COLS = [
-    "image_ratio",
-    "hero_bg",
-    "nav_description",
-    "icon_name",
-    "card_image_src",
-  ] as const;
-  let modMessage: string | null = "not attempted";
-  for (let attempt = 0; attempt <= NEW_COLS.length; attempt++) {
-    const { error } = await supabase
+  const adminClient = getServiceClient();
+
+  const normalizedFeatures = features.map((f, idx) => ({
+    section_type: f.section_type || "feature",
+    title: f.title || "",
+    subtitle: f.subtitle || "",
+    description: f.description || "",
+    layout: f.layout || "center",
+    media_type: f.media_type || "none",
+    media_src: f.media_src || "",
+    media_alt: f.media_alt || "",
+    bg_color: f.bg_color || "bg-white",
+    config: normalizeSectionConfig(f.config),
+    order_index: idx,
+  }));
+
+  const cleanCustomTheme = moduleData.custom_theme
+    ? normalizeTemplateTheme(moduleData.custom_theme)
+    : null;
+  const cleanHeroConfig = normalizeHeroConfig(moduleData.hero_config);
+  const cleanFreeformDoc = moduleData.freeform_doc
+    ? normalizeFreeformDocument(moduleData.freeform_doc)
+    : null;
+
+  const { error: rpcError } = await adminClient.rpc("save_hrms_module_atomic", {
+    p_original_slug: originalSlug,
+    p_slug: cleanSlug,
+    p_name: moduleData.name.trim(),
+    p_tagline: moduleData.tagline || "",
+    p_image_src: moduleData.image_src || "",
+    p_card_image_src: moduleData.card_image_src || "",
+    p_image_ratio: moduleData.image_ratio || "4:1",
+    p_hero_bg: moduleData.hero_bg || "bg-white",
+    p_nav_description: moduleData.nav_description || "",
+    p_icon_name: moduleData.icon_name || "",
+    p_outro_text: moduleData.outro_text || null,
+    p_status: moduleData.status || "draft",
+    p_editor_mode: moduleData.editor_mode || "structured",
+    p_template_id: moduleData.template_id || null,
+    p_use_custom_theme: Boolean(moduleData.use_custom_theme),
+    p_custom_theme: cleanCustomTheme as unknown as Json,
+    p_hero_config: cleanHeroConfig as unknown as Json,
+    p_freeform_doc: cleanFreeformDoc as unknown as Json,
+    p_features: normalizedFeatures as unknown as Json,
+  });
+
+  if (rpcError) {
+    const isMissingRpc =
+      rpcError.code === "PGRST202" || /save_hrms_module_atomic/i.test(rpcError.message);
+
+    if (!isMissingRpc) return { success: false, message: rpcError.message };
+
+    const { error: legacyModErr } = await adminClient
       .from("hrms_modules")
-      .update(payload)
+      .update({
+        slug: cleanSlug,
+        name: moduleData.name.trim(),
+        tagline: moduleData.tagline,
+        image_src: moduleData.image_src,
+        outro_text: moduleData.outro_text || null,
+        status: moduleData.status,
+        image_ratio: moduleData.image_ratio || "4:1",
+        hero_bg: moduleData.hero_bg || "bg-white",
+        nav_description: moduleData.nav_description || "",
+        icon_name: moduleData.icon_name || "",
+        updated_at: new Date().toISOString(),
+      })
       .eq("slug", originalSlug);
-    if (!error) {
-      modMessage = null;
-      break;
-    }
-    modMessage = error.message;
-    const missing = NEW_COLS.find(
-      (c) => c in payload && new RegExp(c, "i").test(error.message)
-    );
-    if (!missing) break;
-    delete (payload as Record<string, unknown>)[missing];
-  }
 
-  if (modMessage) {
-    return { success: false, message: modMessage };
-  }
+    if (legacyModErr) return { success: false, message: legacyModErr.message };
 
-  // Replace features wholesale (simplest correct sync for ordered lists).
-  const { error: delError } = await supabase
-    .from("hrms_features")
-    .delete()
-    .eq("module_slug", cleanSlug);
-
-  if (delError) {
-    return { success: false, message: delError.message };
-  }
-
-  if (features.length > 0) {
-    const rows = features.map((f, i) => ({
-      module_slug: cleanSlug,
-      title: f.title,
-      description: f.description,
-      layout: f.layout,
-      media_type: f.media_type,
-      media_src: f.media_src,
-      media_alt: f.media_alt,
-      bg_color: f.bg_color,
-      order_index: i,
-    }));
-    const { error: insError } = await supabase
+    const { error: delErr } = await adminClient
       .from("hrms_features")
-      .insert(rows);
-    if (insError) {
-      return { success: false, message: insError.message };
+      .delete()
+      .eq("module_slug", cleanSlug);
+    if (delErr) return { success: false, message: delErr.message };
+
+    if (normalizedFeatures.length > 0) {
+      const { error: insErr } = await adminClient.from("hrms_features").insert(
+        normalizedFeatures.map((f) => ({
+          module_slug: cleanSlug,
+          title: f.title,
+          description: f.description,
+          layout: f.layout,
+          media_type: f.media_type,
+          media_src: f.media_src,
+          media_alt: f.media_alt,
+          bg_color: f.bg_color,
+          order_index: f.order_index,
+        }))
+      );
+      if (insErr) return { success: false, message: insErr.message };
     }
   }
 
-  // Keep the navbar order list in sync when the slug is renamed
-  // (e.g. `recruitment` -> `recruitment-onboarding`). Otherwise the old
-  // slug lingers in system_settings and the new slug falls back to
-  // unordered positioning.
   if (originalSlug !== cleanSlug) {
     try {
-      const { data: orderSetting } = await supabase
+      const { data: orderSetting } = await adminClient
         .from("system_settings")
         .select("value")
         .eq("key", "hrms_module_order")
@@ -333,57 +498,51 @@ export async function saveHrmsModule(
         const currentList: string[] = Array.isArray(orderSetting.value)
           ? (orderSetting.value as string[])
           : JSON.parse(orderSetting.value as string);
-        let nextList: string[];
         const idx = currentList.indexOf(originalSlug);
+        let nextList: string[];
         if (idx !== -1) {
           nextList = [...currentList];
           nextList[idx] = cleanSlug;
-          // Dedupe in case the target slug already existed.
           nextList = [...new Set(nextList)];
         } else if (!currentList.includes(cleanSlug)) {
           nextList = [...currentList, cleanSlug];
         } else {
           nextList = currentList;
         }
-        await supabase
+        await adminClient
           .from("system_settings")
           .update({ value: nextList, updated_at: new Date().toISOString() })
           .eq("key", "hrms_module_order");
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
   }
 
+  revalidateTag(PUBLIC_HRMS_TAG);
   revalidatePath("/admin/hrms");
+  revalidatePath("/admin/hrms/templates");
   revalidatePath(`/hrms/${cleanSlug}`);
-  // If the slug was renamed, the old URL must be purged too — otherwise
-  // Next.js ISR keeps serving the stale static page for up to `revalidate`
-  // seconds (3600) and the old slug looks like it "still exists".
-  if (originalSlug !== cleanSlug) {
-    revalidatePath(`/hrms/${originalSlug}`);
-  }
-  // Card thumbnail / name / tagline appear in RelatedModulesSection on
-  // *other* module pages, so purge the whole /hrms layout too.
+  if (originalSlug !== cleanSlug) revalidatePath(`/hrms/${originalSlug}`);
   revalidatePath("/hrms", "layout");
   revalidatePath("/api/hrms-nav");
   return { success: true, message: "Module saved.", slug: cleanSlug };
 }
 
 export async function deleteHrmsModule(slug: string) {
-  const { supabase, error } = await requireStaff();
+  const { error } = await requireStaff();
   if (error) return { success: false, message: error };
 
-  const { error: delError } = await supabase
+  const adminClient = getServiceClient();
+  const { error: delError } = await adminClient
     .from("hrms_modules")
     .delete()
     .eq("slug", slug);
 
-  if (delError) {
-    return { success: false, message: delError.message };
-  }
+  if (delError) return { success: false, message: delError.message };
 
-  // Remove slug from system_settings order
   try {
-    const { data: orderSetting } = await supabase
+    const { data: orderSetting } = await adminClient
       .from("system_settings")
       .select("value")
       .eq("key", "hrms_module_order")
@@ -394,15 +553,20 @@ export async function deleteHrmsModule(slug: string) {
         ? (orderSetting.value as string[])
         : JSON.parse(orderSetting.value as string);
       const filtered = currentList.filter((s) => s !== slug);
-      await supabase
+      await adminClient
         .from("system_settings")
         .update({ value: filtered, updated_at: new Date().toISOString() })
         .eq("key", "hrms_module_order");
     }
-  } catch {}
+  } catch {
+    // ignore
+  }
 
+  revalidateTag(PUBLIC_HRMS_TAG);
   revalidatePath("/admin/hrms");
+  revalidatePath("/admin/hrms/templates");
   revalidatePath(`/hrms/${slug}`);
+  revalidatePath("/hrms", "layout");
   revalidatePath("/api/hrms-nav");
   return { success: true, message: "Module deleted." };
 }

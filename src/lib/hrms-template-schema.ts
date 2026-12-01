@@ -1,0 +1,1028 @@
+// src/lib/hrms-template-schema.ts
+import {
+  BRAND_HERO_GRADIENT,
+  normalizeFreeformDocument,
+  type FontFamilyKey,
+  type FreeformDocument,
+} from "@/data/about-us-defaults";
+
+export type HrmsEditorMode = "structured" | "freeform";
+
+export type HrmsSectionType =
+  | "feature"
+  | "capability_grid"
+  | "architecture_diagram"
+  | "stats_strip"
+  | "closing_banner"
+  | "faq"
+  | "rich_text";
+
+export type HrmsHeroStyle =
+  | "blueprint-split"
+  | "classic-centered"
+  | "brand-gradient"
+  | "minimal";
+
+export type HrmsBackdropPattern = "dots" | "grid" | "none";
+
+export type HrmsCardAccent =
+  | "blue"
+  | "amber"
+  | "indigo"
+  | "sky"
+  | "teal"
+  | "emerald"
+  | "purple"
+  | "rose";
+
+export type HrmsTemplateTheme = {
+  paletteId: string;
+  heroStyle: HrmsHeroStyle;
+  fontFamily: FontFamilyKey;
+  backdropPattern: HrmsBackdropPattern;
+  bgFrom: string;
+  bgVia: string;
+  bgTo: string;
+  headingColor: string;
+  accentColor: string;
+  bodyTextColor: string;
+  eyebrowBg: string;
+  eyebrowText: string;
+  eyebrowBorder: string;
+  eyebrowDot: string;
+  closingBannerBg: string;
+  closingBannerEyebrow: string;
+  closingBannerText: string;
+  cardRadius: number;
+  spacing: "compact" | "normal" | "spacious";
+  showRelatedModules: boolean;
+  defaultTrustPills: string[];
+};
+
+export type HubSpokePillar = {
+  title: string;
+  subtitle: string;
+  accent?: "blue" | "amber";
+};
+
+export type HubSpokeDiagramConfig = {
+  headerLabel: string;
+  statusBadge: string;
+  pillars: HubSpokePillar[];
+  mobileConnectorLabel: string;
+  hubEyebrow: string;
+  hubTitle: string;
+  hubSubtitle: string;
+  hubBadge: string;
+  downstreamLabel: string;
+  downstreamModules: string[];
+  footerNote: string;
+  primaryColor: string;
+  secondaryColor: string;
+  accentGoldColor: string;
+};
+
+export type HrmsHeroConfig = {
+  eyebrow?: string;
+  subtitle?: string;
+  introHtml?: string;
+  secondaryText?: string;
+  visualType?: "diagram" | "image" | "video" | "none";
+  visualCardTitle?: string;
+  visualCardStatus?: string;
+  mediaSrc?: string;
+  mediaAlt?: string;
+  diagram?: HubSpokeDiagramConfig;
+  primaryCtaLabel?: string;
+  primaryCtaHref?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+};
+
+export type CapabilityCardItem = {
+  id: string;
+  icon: string;
+  accent: HrmsCardAccent;
+  title: string;
+  description: string;
+  richHtml?: string;
+  bullets: string[];
+};
+
+export type StatCardItem = {
+  id: string;
+  value: string;
+  label: string;
+  accent?: HrmsCardAccent;
+};
+
+export type FaqItem = {
+  id: string;
+  question: string;
+  answerHtml: string;
+};
+
+export type HrmsSectionConfig = {
+  eyebrow?: string;
+  richHtml?: string;
+  customBg?: string;
+  customGradient?: string;
+  columns?: 2 | 3 | 4;
+  cards?: CapabilityCardItem[];
+  diagram?: HubSpokeDiagramConfig;
+  stats?: StatCardItem[];
+  faqs?: FaqItem[];
+  pills?: string[];
+  ctaLabel?: string;
+  ctaHref?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaHref?: string;
+  bannerBg?: string;
+  bannerEyebrowColor?: string;
+  forceSplitLayout?: boolean;
+};
+
+export type HrmsStructuredSection = {
+  id?: string;
+  section_type: HrmsSectionType;
+  title: string;
+  subtitle: string;
+  description: string;
+  layout: "center" | "left-media" | "right-media" | "full-width";
+  media_type: "none" | "image" | "video";
+  media_src: string;
+  media_alt: string;
+  bg_color: string;
+  config: HrmsSectionConfig;
+  order_index?: number;
+};
+
+export type HrmsTemplateRecord = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  mode: HrmsEditorMode;
+  is_system: boolean;
+  is_default: boolean;
+  theme: HrmsTemplateTheme;
+  hero_defaults: HrmsHeroConfig;
+  starter_sections: HrmsStructuredSection[];
+  freeform_doc: FreeformDocument | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  usage_count?: number;
+};
+
+// ---------------------------------------------------------------------------
+// Canonical Default Themes & Presets (Personnel Hub Redesign = First/Default)
+// ---------------------------------------------------------------------------
+
+export const ENTERPRISE_BLUEPRINT_THEME: HrmsTemplateTheme = {
+  paletteId: "enterprise-navy",
+  heroStyle: "blueprint-split",
+  fontFamily: "inter",
+  backdropPattern: "dots",
+  bgFrom: "#FFFFFF",
+  bgVia: "#F8FAFC",
+  bgTo: "#F1F5F9",
+  headingColor: "#0F2544",
+  accentColor: "#1D4ED8",
+  bodyTextColor: "#475569",
+  eyebrowBg: "#FFFBEB",
+  eyebrowText: "#92400E",
+  eyebrowBorder: "#FCD34D",
+  eyebrowDot: "#F59E0B",
+  closingBannerBg: "#0F2544",
+  closingBannerEyebrow: "#FCD34D",
+  closingBannerText: "#F1F5F9",
+  cardRadius: 16,
+  spacing: "normal",
+  showRelatedModules: true,
+  defaultTrustPills: [
+    "Single Source of Truth",
+    "Real-Time Cross-Module Sync",
+    "Audit-Ready Governance",
+  ],
+};
+
+export const CLASSIC_HRMS_THEME: HrmsTemplateTheme = {
+  paletteId: "classic",
+  heroStyle: "classic-centered",
+  fontFamily: "geist",
+  backdropPattern: "none",
+  bgFrom: "#FFFFFF",
+  bgVia: "#FFFFFF",
+  bgTo: "#F8FAFC",
+  headingColor: "#111827",
+  accentColor: "#2563EB",
+  bodyTextColor: "#4B5563",
+  eyebrowBg: "#EFF6FF",
+  eyebrowText: "#1D4ED8",
+  eyebrowBorder: "#BFDBFE",
+  eyebrowDot: "#2563EB",
+  closingBannerBg: "#0F172A",
+  closingBannerEyebrow: "#93C5FD",
+  closingBannerText: "#F8FAFC",
+  cardRadius: 12,
+  spacing: "normal",
+  showRelatedModules: true,
+  defaultTrustPills: [],
+};
+
+export const KAIZEN_TEAL_THEME: HrmsTemplateTheme = {
+  paletteId: "kaizen-teal",
+  heroStyle: "brand-gradient",
+  fontFamily: "plus-jakarta",
+  backdropPattern: "grid",
+  bgFrom: "#FFFFFF",
+  bgVia: "#F8FAFB",
+  bgTo: "#F0FDFA",
+  headingColor: "#0F292E",
+  accentColor: "#008080",
+  bodyTextColor: "#334155",
+  eyebrowBg: "rgba(255,255,255,0.14)",
+  eyebrowText: "#CCFBF1",
+  eyebrowBorder: "rgba(255,255,255,0.28)",
+  eyebrowDot: "#5EEAD4",
+  closingBannerBg: "#0F292E",
+  closingBannerEyebrow: "#5EEAD4",
+  closingBannerText: "#F8FAFC",
+  cardRadius: 18,
+  spacing: "normal",
+  showRelatedModules: true,
+  defaultTrustPills: [
+    "Malaysian Statutory Ready",
+    "Modular Pick-and-Choose",
+    "28+ Years Proven",
+  ],
+};
+
+export const THEME_PALETTE_PRESETS: {
+  id: string;
+  label: string;
+  previewSwatches: [string, string, string];
+  patch: Partial<HrmsTemplateTheme>;
+}[] = [
+  {
+    id: "enterprise-navy",
+    label: "Enterprise Navy & Gold (Personnel Hub)",
+    previewSwatches: ["#0F2544", "#1D4ED8", "#F59E0B"],
+    patch: {
+      paletteId: "enterprise-navy",
+      bgFrom: "#FFFFFF",
+      bgVia: "#F8FAFC",
+      bgTo: "#F1F5F9",
+      headingColor: "#0F2544",
+      accentColor: "#1D4ED8",
+      bodyTextColor: "#475569",
+      eyebrowBg: "#FFFBEB",
+      eyebrowText: "#92400E",
+      eyebrowBorder: "#FCD34D",
+      eyebrowDot: "#F59E0B",
+      closingBannerBg: "#0F2544",
+      closingBannerEyebrow: "#FCD34D",
+      closingBannerText: "#F1F5F9",
+    },
+  },
+  {
+    id: "kaizen-teal",
+    label: "Kaizen Brand Teal",
+    previewSwatches: ["#008080", "#0F292E", "#5EEAD4"],
+    patch: {
+      paletteId: "kaizen-teal",
+      bgFrom: "#FFFFFF",
+      bgVia: "#F8FAFB",
+      bgTo: "#F0FDFA",
+      headingColor: "#0F292E",
+      accentColor: "#008080",
+      bodyTextColor: "#334155",
+      eyebrowBg: "#F0FDFA",
+      eyebrowText: "#0F766E",
+      eyebrowBorder: "#99F6E4",
+      eyebrowDot: "#008080",
+      closingBannerBg: "#0F292E",
+      closingBannerEyebrow: "#5EEAD4",
+      closingBannerText: "#F8FAFC",
+    },
+  },
+  {
+    id: "slate-indigo",
+    label: "Modern Indigo & Slate",
+    previewSwatches: ["#1E1B4B", "#4F46E5", "#38BDF8"],
+    patch: {
+      paletteId: "slate-indigo",
+      bgFrom: "#FFFFFF",
+      bgVia: "#F8FAFC",
+      bgTo: "#EEF2FF",
+      headingColor: "#1E1B4B",
+      accentColor: "#4F46E5",
+      bodyTextColor: "#475569",
+      eyebrowBg: "#EEF2FF",
+      eyebrowText: "#3730A3",
+      eyebrowBorder: "#C7D2FE",
+      eyebrowDot: "#4F46E5",
+      closingBannerBg: "#1E1B4B",
+      closingBannerEyebrow: "#A5B4FC",
+      closingBannerText: "#F8FAFC",
+    },
+  },
+  {
+    id: "emerald-compliance",
+    label: "Emerald & Forest",
+    previewSwatches: ["#064E3B", "#059669", "#F59E0B"],
+    patch: {
+      paletteId: "emerald-compliance",
+      bgFrom: "#FFFFFF",
+      bgVia: "#F8FAFC",
+      bgTo: "#ECFDF5",
+      headingColor: "#064E3B",
+      accentColor: "#059669",
+      bodyTextColor: "#475569",
+      eyebrowBg: "#ECFDF5",
+      eyebrowText: "#065F46",
+      eyebrowBorder: "#A7F3D0",
+      eyebrowDot: "#10B981",
+      closingBannerBg: "#064E3B",
+      closingBannerEyebrow: "#6EE7B7",
+      closingBannerText: "#F0FDF4",
+    },
+  },
+];
+
+export const DEFAULT_HUB_SPOKE_DIAGRAM: HubSpokeDiagramConfig = {
+  headerLabel: "System Architecture Blueprint",
+  statusBadge: "Single Source of Truth",
+  pillars: [
+    { title: "Personal & Statutory", subtitle: "NRIC • EPF • SOCSO • PCB", accent: "blue" },
+    { title: "Job Assignments & Dept", subtitle: "Titles • Depts • Cost Centers", accent: "blue" },
+    { title: "Employment History", subtitle: "Tenure • Movements • Logs", accent: "blue" },
+    { title: "Benefits & Equity", subtitle: "Loans • GIS/GHS • ESOS", accent: "amber" },
+  ],
+  mobileConnectorLabel: "Consolidated into One Secure Record",
+  hubEyebrow: "CENTRAL MASTER ENGINE",
+  hubTitle: "PERSONNEL HUB",
+  hubSubtitle: "Unified Employee Record & Audit Trail",
+  hubBadge: "Real-Time Data Sync",
+  downstreamLabel: "Real-Time Sync to Connected Modules",
+  downstreamModules: ["Payroll", "Leave", "Time", "Claims", "Performance"],
+  footerNote: "Eliminates Duplicate Entry • Ensures Cross-Module Data Consistency",
+  primaryColor: "#0F2544",
+  secondaryColor: "#1E3A8A",
+  accentGoldColor: "#F59E0B",
+};
+
+export const CARD_ACCENT_STYLES: Record<
+  HrmsCardAccent,
+  { iconBox: string; bulletDot: string; badgeBg: string; label: string }
+> = {
+  blue: {
+    iconBox:
+      "bg-blue-50 text-blue-700 ring-1 ring-blue-100 group-hover:bg-blue-600 group-hover:text-white",
+    bulletDot: "bg-blue-600",
+    badgeBg: "bg-blue-50 text-blue-700 border-blue-200",
+    label: "Royal Blue",
+  },
+  amber: {
+    iconBox:
+      "bg-amber-50 text-amber-700 ring-1 ring-amber-200/70 group-hover:bg-amber-600 group-hover:text-white",
+    bulletDot: "bg-amber-600",
+    badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
+    label: "Warm Amber",
+  },
+  indigo: {
+    iconBox:
+      "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-100 group-hover:bg-indigo-600 group-hover:text-white",
+    bulletDot: "bg-indigo-600",
+    badgeBg: "bg-indigo-50 text-indigo-700 border-indigo-200",
+    label: "Indigo",
+  },
+  sky: {
+    iconBox:
+      "bg-sky-50 text-sky-700 ring-1 ring-sky-100 group-hover:bg-sky-600 group-hover:text-white",
+    bulletDot: "bg-sky-600",
+    badgeBg: "bg-sky-50 text-sky-700 border-sky-200",
+    label: "Sky Blue",
+  },
+  teal: {
+    iconBox:
+      "bg-teal-50 text-teal-700 ring-1 ring-teal-200/70 group-hover:bg-[#008080] group-hover:text-white",
+    bulletDot: "bg-[#008080]",
+    badgeBg: "bg-teal-50 text-teal-800 border-teal-200",
+    label: "Kaizen Teal",
+  },
+  emerald: {
+    iconBox:
+      "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70 group-hover:bg-emerald-600 group-hover:text-white",
+    bulletDot: "bg-emerald-600",
+    badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
+    label: "Emerald",
+  },
+  purple: {
+    iconBox:
+      "bg-purple-50 text-purple-700 ring-1 ring-purple-200/70 group-hover:bg-purple-600 group-hover:text-white",
+    bulletDot: "bg-purple-600",
+    badgeBg: "bg-purple-50 text-purple-700 border-purple-200",
+    label: "Purple",
+  },
+  rose: {
+    iconBox:
+      "bg-rose-50 text-rose-700 ring-1 ring-rose-200/70 group-hover:bg-rose-600 group-hover:text-white",
+    bulletDot: "bg-rose-600",
+    badgeBg: "bg-rose-50 text-rose-700 border-rose-200",
+    label: "Rose",
+  },
+};
+
+export const ROTATING_BLUEPRINT_ACCENTS: HrmsCardAccent[] = [
+  "blue",
+  "amber",
+  "indigo",
+  "sky",
+];
+
+export const ROTATING_BLUEPRINT_ICONS: string[] = [
+  "Users",
+  "FileCheck",
+  "TrendingUp",
+  "LayoutGrid",
+  "Shield",
+  "BarChart3",
+];
+
+// ---------------------------------------------------------------------------
+// Sanitizers & Runtime Normalizers
+// ---------------------------------------------------------------------------
+
+export function sanitizeCssColor(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const v = value.trim();
+  if (!v || /["';<>`]/.test(v)) return fallback;
+  if (!/^[a-zA-Z0-9#(),.\s%/-]+$/.test(v)) return fallback;
+  return v;
+}
+
+export function sanitizeHref(value: unknown): string {
+  if (typeof value !== "string") return "#";
+  const v = value.trim();
+  if (!v) return "#";
+  if (/^(javascript|vbscript|data):/i.test(v)) return "#";
+  return v;
+}
+
+/** Defensive sanitizer for TipTap HTML stored in HRMS section configs. */
+export function sanitizeHrmsRichHtml(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(
+      /<\s*(script|style|iframe|object|embed|form|input|textarea|button)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+      ""
+    )
+    .replace(/<\s*(script|style|iframe|object|embed|meta|link|base)[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(
+      /(href|src)\s*=\s*(["'])\s*(?:javascript|vbscript|data):[\s\S]*?\2/gi,
+      '$1="#"'
+    );
+}
+
+export function normalizeTemplateTheme(
+  raw: unknown,
+  fallback: HrmsTemplateTheme = ENTERPRISE_BLUEPRINT_THEME
+): HrmsTemplateTheme {
+  if (!raw || typeof raw !== "object") return { ...fallback };
+  const obj = raw as Partial<HrmsTemplateTheme>;
+  return {
+    paletteId:
+      typeof obj.paletteId === "string" && obj.paletteId
+        ? obj.paletteId
+        : fallback.paletteId,
+    heroStyle:
+      obj.heroStyle === "blueprint-split" ||
+      obj.heroStyle === "classic-centered" ||
+      obj.heroStyle === "brand-gradient" ||
+      obj.heroStyle === "minimal"
+        ? obj.heroStyle
+        : fallback.heroStyle,
+    fontFamily: obj.fontFamily || fallback.fontFamily,
+    backdropPattern:
+      obj.backdropPattern === "dots" ||
+      obj.backdropPattern === "grid" ||
+      obj.backdropPattern === "none"
+        ? obj.backdropPattern
+        : fallback.backdropPattern,
+    bgFrom: sanitizeCssColor(obj.bgFrom, fallback.bgFrom),
+    bgVia: sanitizeCssColor(obj.bgVia, fallback.bgVia),
+    bgTo: sanitizeCssColor(obj.bgTo, fallback.bgTo),
+    headingColor: sanitizeCssColor(obj.headingColor, fallback.headingColor),
+    accentColor: sanitizeCssColor(obj.accentColor, fallback.accentColor),
+    bodyTextColor: sanitizeCssColor(obj.bodyTextColor, fallback.bodyTextColor),
+    eyebrowBg: sanitizeCssColor(obj.eyebrowBg, fallback.eyebrowBg),
+    eyebrowText: sanitizeCssColor(obj.eyebrowText, fallback.eyebrowText),
+    eyebrowBorder: sanitizeCssColor(obj.eyebrowBorder, fallback.eyebrowBorder),
+    eyebrowDot: sanitizeCssColor(obj.eyebrowDot, fallback.eyebrowDot),
+    closingBannerBg: sanitizeCssColor(obj.closingBannerBg, fallback.closingBannerBg),
+    closingBannerEyebrow: sanitizeCssColor(
+      obj.closingBannerEyebrow,
+      fallback.closingBannerEyebrow
+    ),
+    closingBannerText: sanitizeCssColor(
+      obj.closingBannerText,
+      fallback.closingBannerText
+    ),
+    cardRadius:
+      typeof obj.cardRadius === "number" && obj.cardRadius >= 0
+        ? Math.min(32, obj.cardRadius)
+        : fallback.cardRadius,
+    spacing:
+      obj.spacing === "compact" ||
+      obj.spacing === "normal" ||
+      obj.spacing === "spacious"
+        ? obj.spacing
+        : fallback.spacing,
+    showRelatedModules:
+      typeof obj.showRelatedModules === "boolean"
+        ? obj.showRelatedModules
+        : fallback.showRelatedModules,
+    defaultTrustPills: Array.isArray(obj.defaultTrustPills)
+      ? obj.defaultTrustPills.filter((p): p is string => typeof p === "string")
+      : [...fallback.defaultTrustPills],
+  };
+}
+
+export function normalizeHubSpokeDiagram(
+  raw: unknown,
+  fallbackTitle?: string
+): HubSpokeDiagramConfig {
+  const base: HubSpokeDiagramConfig = {
+    ...DEFAULT_HUB_SPOKE_DIAGRAM,
+    pillars: DEFAULT_HUB_SPOKE_DIAGRAM.pillars.map((p) => ({ ...p })),
+    downstreamModules: [...DEFAULT_HUB_SPOKE_DIAGRAM.downstreamModules],
+    ...(fallbackTitle ? { hubTitle: fallbackTitle.toUpperCase() } : {}),
+  };
+
+  if (!raw || typeof raw !== "object") return base;
+  const obj = raw as Partial<HubSpokeDiagramConfig>;
+
+  const pillars: HubSpokePillar[] =
+    Array.isArray(obj.pillars) && obj.pillars.length > 0
+      ? obj.pillars.slice(0, 4).map((p, idx) => ({
+          title:
+            typeof p?.title === "string"
+              ? p.title
+              : base.pillars[idx]?.title || `Pillar ${idx + 1}`,
+          subtitle:
+            typeof p?.subtitle === "string"
+              ? p.subtitle
+              : base.pillars[idx]?.subtitle || "",
+          accent: p?.accent === "amber" ? "amber" : "blue",
+        }))
+      : base.pillars;
+
+  while (pillars.length < 4) {
+    pillars.push({ ...base.pillars[pillars.length] });
+  }
+
+  const downstream =
+    Array.isArray(obj.downstreamModules) && obj.downstreamModules.length > 0
+      ? obj.downstreamModules
+          .filter((m): m is string => typeof m === "string" && m.trim() !== "")
+          .slice(0, 6)
+      : base.downstreamModules;
+
+  return {
+    headerLabel:
+      typeof obj.headerLabel === "string" && obj.headerLabel.trim()
+        ? obj.headerLabel
+        : base.headerLabel,
+    statusBadge:
+      typeof obj.statusBadge === "string" && obj.statusBadge.trim()
+        ? obj.statusBadge
+        : base.statusBadge,
+    pillars,
+    mobileConnectorLabel:
+      typeof obj.mobileConnectorLabel === "string" && obj.mobileConnectorLabel.trim()
+        ? obj.mobileConnectorLabel
+        : base.mobileConnectorLabel,
+    hubEyebrow:
+      typeof obj.hubEyebrow === "string" && obj.hubEyebrow.trim()
+        ? obj.hubEyebrow
+        : base.hubEyebrow,
+    hubTitle:
+      typeof obj.hubTitle === "string" && obj.hubTitle.trim()
+        ? obj.hubTitle
+        : base.hubTitle,
+    hubSubtitle:
+      typeof obj.hubSubtitle === "string" && obj.hubSubtitle.trim()
+        ? obj.hubSubtitle
+        : base.hubSubtitle,
+    hubBadge:
+      typeof obj.hubBadge === "string" && obj.hubBadge.trim()
+        ? obj.hubBadge
+        : base.hubBadge,
+    downstreamLabel:
+      typeof obj.downstreamLabel === "string" && obj.downstreamLabel.trim()
+        ? obj.downstreamLabel
+        : base.downstreamLabel,
+    downstreamModules: downstream,
+    footerNote:
+      typeof obj.footerNote === "string" ? obj.footerNote : base.footerNote,
+    primaryColor: sanitizeCssColor(obj.primaryColor, base.primaryColor),
+    secondaryColor: sanitizeCssColor(obj.secondaryColor, base.secondaryColor),
+    accentGoldColor: sanitizeCssColor(obj.accentGoldColor, base.accentGoldColor),
+  };
+}
+
+export function normalizeHeroConfig(raw: unknown): HrmsHeroConfig {
+  if (!raw || typeof raw !== "object") return {};
+  const obj = raw as HrmsHeroConfig;
+  return {
+    eyebrow: typeof obj.eyebrow === "string" ? obj.eyebrow : undefined,
+    subtitle: typeof obj.subtitle === "string" ? obj.subtitle : undefined,
+    introHtml: typeof obj.introHtml === "string" ? obj.introHtml : undefined,
+    secondaryText: typeof obj.secondaryText === "string" ? obj.secondaryText : undefined,
+    visualType:
+      obj.visualType === "diagram" ||
+      obj.visualType === "image" ||
+      obj.visualType === "video" ||
+      obj.visualType === "none"
+        ? obj.visualType
+        : undefined,
+    visualCardTitle: typeof obj.visualCardTitle === "string" ? obj.visualCardTitle : undefined,
+    visualCardStatus: typeof obj.visualCardStatus === "string" ? obj.visualCardStatus : undefined,
+    mediaSrc: typeof obj.mediaSrc === "string" ? obj.mediaSrc : undefined,
+    mediaAlt: typeof obj.mediaAlt === "string" ? obj.mediaAlt : undefined,
+    diagram: obj.diagram ? normalizeHubSpokeDiagram(obj.diagram) : undefined,
+    primaryCtaLabel: typeof obj.primaryCtaLabel === "string" ? obj.primaryCtaLabel : undefined,
+    primaryCtaHref: typeof obj.primaryCtaHref === "string" ? obj.primaryCtaHref : undefined,
+    secondaryCtaLabel: typeof obj.secondaryCtaLabel === "string" ? obj.secondaryCtaLabel : undefined,
+    secondaryCtaHref: typeof obj.secondaryCtaHref === "string" ? obj.secondaryCtaHref : undefined,
+  };
+}
+
+export function normalizeSectionConfig(raw: unknown): HrmsSectionConfig {
+  if (!raw || typeof raw !== "object") return {};
+  return raw as HrmsSectionConfig;
+}
+
+export function normalizeStarterSections(raw: unknown): HrmsStructuredSection[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((item, idx) => {
+    const row = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+    const rawType = String(row.section_type || "feature");
+    const section_type: HrmsSectionType = (
+      ["feature", "capability_grid", "architecture_diagram", "stats_strip", "closing_banner", "faq", "rich_text"] as const
+    ).includes(rawType as HrmsSectionType)
+      ? (rawType as HrmsSectionType)
+      : "feature";
+
+    const rawLayout = String(row.layout || "center");
+    const layout: HrmsStructuredSection["layout"] = (
+      ["center", "left-media", "right-media", "full-width"] as const
+    ).includes(rawLayout as HrmsStructuredSection["layout"])
+      ? (rawLayout as HrmsStructuredSection["layout"])
+      : "center";
+
+    const rawMedia = String(row.media_type || "none");
+    const media_type: HrmsStructuredSection["media_type"] = (
+      ["none", "image", "video"] as const
+    ).includes(rawMedia as HrmsStructuredSection["media_type"])
+      ? (rawMedia as HrmsStructuredSection["media_type"])
+      : "none";
+
+    return {
+      id: typeof row.id === "string" ? row.id : undefined,
+      section_type,
+      title: typeof row.title === "string" ? row.title : "",
+      subtitle: typeof row.subtitle === "string" ? row.subtitle : "",
+      description: typeof row.description === "string" ? row.description : "",
+      layout,
+      media_type,
+      media_src: typeof row.media_src === "string" ? row.media_src : "",
+      media_alt: typeof row.media_alt === "string" ? row.media_alt : "",
+      bg_color: typeof row.bg_color === "string" ? row.bg_color : "bg-white",
+      config: normalizeSectionConfig(row.config),
+      order_index: typeof row.order_index === "number" ? row.order_index : idx,
+    };
+  });
+}
+
+export function normalizeTemplateRow(
+  raw: Record<string, unknown>,
+  usageCount?: number
+): HrmsTemplateRecord {
+  const mode: HrmsEditorMode = raw.mode === "freeform" ? "freeform" : "structured";
+  const slug = typeof raw.slug === "string" ? raw.slug : "custom-template";
+  const fallbackTheme =
+    slug === "classic-hrms"
+      ? CLASSIC_HRMS_THEME
+      : slug === "kaizen-teal-showcase"
+        ? KAIZEN_TEAL_THEME
+        : ENTERPRISE_BLUEPRINT_THEME;
+
+  return {
+    id: String(raw.id || ""),
+    slug,
+    name: typeof raw.name === "string" ? raw.name : "Untitled Template",
+    description: typeof raw.description === "string" ? raw.description : "",
+    mode,
+    is_system: Boolean(raw.is_system),
+    is_default: Boolean(raw.is_default),
+    theme: normalizeTemplateTheme(raw.theme, fallbackTheme),
+    hero_defaults: normalizeHeroConfig(raw.hero_defaults),
+    starter_sections: normalizeStarterSections(raw.starter_sections),
+    freeform_doc: raw.freeform_doc
+      ? normalizeFreeformDocument(raw.freeform_doc)
+      : null,
+    created_at: typeof raw.created_at === "string" ? raw.created_at : null,
+    updated_at: typeof raw.updated_at === "string" ? raw.updated_at : null,
+    usage_count: usageCount,
+  };
+}
+
+/**
+ * Generates a clean FreeformDocument pre-filled from an existing structured
+ * HRMS module so switching to Freeform Canvas mode never starts blank.
+ */
+export function convertStructuredToFreeformDoc(input: {
+  name: string;
+  tagline: string;
+  image_src?: string;
+  outro_text?: string | null;
+  hero_config?: HrmsHeroConfig;
+  sections: HrmsStructuredSection[];
+}): FreeformDocument {
+  const heroSubtitle =
+    input.hero_config?.subtitle ||
+    input.sections[0]?.title ||
+    "Enterprise HRMS Module";
+  const heroDesc =
+    input.tagline ||
+    input.sections[0]?.description ||
+    "Streamline your HR processes with Kaizen HRMS.";
+
+  const featureCards: { title: string; body: string }[] = [];
+  for (const s of input.sections) {
+    if (s.section_type === "capability_grid" && s.config.cards?.length) {
+      for (const c of s.config.cards) {
+        featureCards.push({ title: c.title, body: c.description });
+      }
+    } else if (s.section_type === "feature" && (s.title || s.description)) {
+      featureCards.push({ title: s.title, body: s.description });
+    }
+  }
+
+  const cardElements = featureCards.slice(0, 4).map((card, i) => {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    return {
+      id: `hrms-ff-card-${i + 1}`,
+      name: card.title || `Capability ${i + 1}`,
+      type: "callout" as const,
+      zIndex: 3 + i,
+      desktop: { x: col === 0 ? 70 : 612, y: 60 + row * 170, w: 518, h: 148 },
+      mobile: { x: 20, y: 36 + i * 176, w: 350, h: 160 },
+      props: {
+        icon: (["Users", "ShieldCheck", "TrendingUp", "Layers"] as const)[i % 4],
+        title: card.title,
+        text: card.body,
+        accentColor: "#1D4ED8",
+        backgroundColor: "#FFFFFF",
+        borderColor: "#E2E8F0",
+        textColor: "#0F2544",
+        borderRadius: 16,
+      },
+    };
+  });
+
+  const gridRows = Math.max(1, Math.ceil(Math.min(4, featureCards.length) / 2));
+
+  return {
+    version: 1,
+    pageBgColor: "#F8FAFC",
+    sections: [
+      {
+        id: "hrms-ff-hero",
+        name: "Module Hero",
+        backgroundType: "gradient",
+        backgroundColor: "#0F2544",
+        backgroundGradient: BRAND_HERO_GRADIENT,
+        showGridPattern: true,
+        desktopHeight: 460,
+        mobileHeight: 620,
+        elements: [
+          {
+            id: "hrms-ff-badge",
+            name: "Module Eyebrow",
+            type: "text",
+            zIndex: 3,
+            desktop: { x: 70, y: 112, w: 280, h: 32 },
+            mobile: { x: 20, y: 98, w: 260, h: 30 },
+            props: {
+              tag: "p",
+              fontFamily: "inter",
+              textStyle: "pill-badge",
+              content: input.hero_config?.eyebrow || "KAIZEN HRMS MODULE",
+              fontSize: 12,
+              mobileFontSize: 11,
+              fontWeight: "700",
+              textTransform: "uppercase",
+              lineHeight: 1.2,
+              textAlign: "center",
+              color: "#FEF3C7",
+              backgroundColor: "rgba(255,255,255,0.12)",
+              borderColor: "rgba(255,255,255,0.28)",
+              borderRadius: 999,
+              padding: 6,
+            },
+          },
+          {
+            id: "hrms-ff-title",
+            name: "Module Title",
+            type: "text",
+            zIndex: 4,
+            desktop: { x: 70, y: 158, w: 560, h: 72 },
+            mobile: { x: 20, y: 140, w: 350, h: 56 },
+            props: {
+              tag: "h1",
+              fontFamily: "inter",
+              textStyle: "plain",
+              content: input.name,
+              fontSize: 44,
+              mobileFontSize: 30,
+              fontWeight: "800",
+              lineHeight: 1.15,
+              textAlign: "left",
+              color: "#FFFFFF",
+            },
+          },
+          {
+            id: "hrms-ff-sub",
+            name: "Module Subtitle",
+            type: "text",
+            zIndex: 4,
+            desktop: { x: 70, y: 236, w: 560, h: 38 },
+            mobile: { x: 20, y: 204, w: 350, h: 34 },
+            props: {
+              tag: "p",
+              fontFamily: "inter",
+              textStyle: "plain",
+              content: heroSubtitle,
+              fontSize: 20,
+              mobileFontSize: 17,
+              fontWeight: "600",
+              lineHeight: 1.35,
+              textAlign: "left",
+              color: "#CCFBF1",
+            },
+          },
+          {
+            id: "hrms-ff-desc",
+            name: "Module Narrative",
+            type: "text",
+            zIndex: 4,
+            desktop: { x: 70, y: 284, w: 550, h: 112 },
+            mobile: { x: 20, y: 248, w: 350, h: 120 },
+            props: {
+              tag: "p",
+              fontFamily: "inter",
+              textStyle: "plain",
+              content: heroDesc,
+              fontSize: 16,
+              mobileFontSize: 14,
+              fontWeight: "400",
+              lineHeight: 1.65,
+              textAlign: "left",
+              color: "rgba(255,255,255,0.9)",
+            },
+          },
+          {
+            id: "hrms-ff-img",
+            name: "Module Showcase Visual",
+            type: "image",
+            zIndex: 5,
+            desktop: { x: 664, y: 118, w: 466, h: 288 },
+            mobile: { x: 20, y: 388, w: 350, h: 204 },
+            props: {
+              src: input.image_src || "/images/hrsm-modules/personnel_hub.png",
+              alt: input.name,
+              shape: "rounded",
+              objectFit: "cover",
+              objectPosition: "center",
+              borderRadius: 18,
+              borderWidth: 2,
+              borderColor: "rgba(255,255,255,0.25)",
+              backgroundColor: "#FFFFFF",
+              shadow: "2xl",
+            },
+          },
+        ],
+      },
+      {
+        id: "hrms-ff-capabilities",
+        name: "Core Capabilities",
+        backgroundType: "solid",
+        backgroundColor: "#F8FAFC",
+        backgroundGradient: BRAND_HERO_GRADIENT,
+        showGridPattern: false,
+        desktopHeight: Math.max(260, gridRows * 176 + 96),
+        mobileHeight: Math.max(260, Math.min(4, featureCards.length) * 182 + 64),
+        elements: cardElements,
+      },
+      {
+        id: "hrms-ff-closing",
+        name: "Closing Confidence Banner",
+        backgroundType: "solid",
+        backgroundColor: "#FFFFFF",
+        backgroundGradient: BRAND_HERO_GRADIENT,
+        showGridPattern: false,
+        desktopHeight: 260,
+        mobileHeight: 320,
+        elements: [
+          {
+            id: "hrms-ff-closing-box",
+            name: "Navy Banner Card",
+            type: "shape",
+            zIndex: 1,
+            desktop: { x: 70, y: 36, w: 1060, h: 184 },
+            mobile: { x: 20, y: 24, w: 350, h: 268 },
+            props: {
+              shapeKind: "rectangle",
+              backgroundColor: "#0F2544",
+              borderColor: "#1E3A8A",
+              borderWidth: 1,
+              borderRadius: 20,
+              shadow: "lg",
+            },
+          },
+          {
+            id: "hrms-ff-closing-eyebrow",
+            name: "Banner Eyebrow",
+            type: "text",
+            zIndex: 3,
+            desktop: { x: 108, y: 66, w: 420, h: 22 },
+            mobile: { x: 40, y: 48, w: 310, h: 22 },
+            props: {
+              tag: "p",
+              fontFamily: "inter",
+              textStyle: "plain",
+              content: "BUILT FOR ENTERPRISE CONFIDENCE",
+              fontSize: 12,
+              mobileFontSize: 11,
+              fontWeight: "700",
+              textTransform: "uppercase",
+              lineHeight: 1.2,
+              letterSpacing: 0.08,
+              textAlign: "left",
+              color: "#FCD34D",
+            },
+          },
+          {
+            id: "hrms-ff-closing-text",
+            name: "Banner Statement",
+            type: "text",
+            zIndex: 3,
+            desktop: { x: 108, y: 98, w: 690, h: 92 },
+            mobile: { x: 40, y: 80, w: 310, h: 120 },
+            props: {
+              tag: "p",
+              fontFamily: "inter",
+              textStyle: "plain",
+              content:
+                input.outro_text ||
+                `With ${input.name}, your HR team gains a trusted, centralized, and future-ready foundation to manage your people.`,
+              fontSize: 19,
+              mobileFontSize: 16,
+              fontWeight: "500",
+              lineHeight: 1.55,
+              textAlign: "left",
+              color: "#F1F5F9",
+            },
+          },
+          {
+            id: "hrms-ff-closing-cta",
+            name: "Request Demo CTA",
+            type: "button",
+            zIndex: 4,
+            desktop: { x: 860, y: 104, w: 224, h: 48 },
+            mobile: { x: 55, y: 218, w: 280, h: 46 },
+            props: {
+              label: "Request a Demo",
+              href: "/company/contact-us",
+              openInNewTab: false,
+              variant: "solid",
+              hoverEffect: "lift",
+              showArrow: true,
+              shadow: "md",
+              backgroundColor: "#FACC15",
+              textColor: "#0F172A",
+              borderColor: "#FACC15",
+              borderRadius: 999,
+              fontSize: 14,
+            },
+          },
+        ],
+      },
+    ],
+  };
+}

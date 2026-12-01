@@ -1,13 +1,21 @@
 // src/app/admin/hrms/page.tsx
 import { getHrmsModules } from "./actions";
+import { getHrmsTemplates } from "./templates/actions";
 import HrmsListClient from "./hrms-list-client";
 
-export default async function HrmsManagementPage() {
-  const { modules, message } = await getHrmsModules();
+export const dynamic = "force-dynamic";
 
-  if (message && message !== "ok") {
+export default async function HrmsManagementPage() {
+  const [modsRes, tplsRes] = await Promise.all([
+    getHrmsModules(),
+    getHrmsTemplates(),
+  ]);
+
+  if (modsRes.message && modsRes.message !== "ok") {
     return (
-      <div className="p-4 text-red-500">Error fetching modules: {message}</div>
+      <div className="p-4 text-red-500">
+        Error fetching modules: {modsRes.message}
+      </div>
     );
   }
 
@@ -18,12 +26,15 @@ export default async function HrmsManagementPage() {
           HRMS Modules
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          Edit the content of the /hrms/* pages. Publishing is instant (pages
-          revalidate hourly). Modules with a static page file still serve the
-          static file — see docs/hrms-cms.md to switch.
+          Manage all /hrms/* pages, navbar display order, and reusable page
+          templates. Published edits propagate immediately via cache tags.
         </p>
       </div>
-      <HrmsListClient modules={modules} />
+      <HrmsListClient
+        modules={modsRes.modules}
+        templates={tplsRes.templates}
+        migrationMissing={tplsRes.migrationMissing}
+      />
     </div>
   );
 }

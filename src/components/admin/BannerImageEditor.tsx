@@ -24,7 +24,6 @@ import {
   exportSizeForRatio,
   ratioTabText,
 } from "@/lib/image-ratios";
-import Image from "next/image";
 
 import type { RatioOption } from "@/lib/image-ratios";
 
@@ -594,7 +593,7 @@ export default function BannerImageEditor({
             >
               {frameW > 0 && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <Image
+                <img
                   src={draft.src}
                   alt="Banner crop preview"
                   draggable={false}
@@ -726,7 +725,8 @@ export default function BannerImageEditor({
                 className="relative w-full rounded-lg overflow-hidden group border border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 shadow-sm"
                 style={{ aspectRatio: String(ratioNum) }}
               >
-                <Image
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
                   src={value}
                   alt={`${label} Preview`}
                   className="w-full h-full object-cover"

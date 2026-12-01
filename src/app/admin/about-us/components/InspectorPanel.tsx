@@ -211,6 +211,7 @@ export default function InspectorPanel({
   selectedSection,
   selectedElement,
   pageBgColor,
+  uploadDir = "public/about-us",
   onUpdatePageBgColor,
   onUpdateSection,
   onDeleteSection,
@@ -226,6 +227,7 @@ export default function InspectorPanel({
   selectedSection: FreeformSection | null;
   selectedElement: CanvasElement | null;
   pageBgColor: string;
+  uploadDir?: string;
   onUpdatePageBgColor: (color: string) => void;
   onUpdateSection: (
     sectionId: string,
@@ -272,7 +274,7 @@ export default function InspectorPanel({
     try {
       const { publicUrl } = await uploadCompressedImage(file, {
         bucket: "post-images",
-        dir: "public/about-us",
+        dir: uploadDir,
         prefix: "about",
         maxWidth: 1600,
         quality: 0.85,

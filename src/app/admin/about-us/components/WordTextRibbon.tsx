@@ -23,6 +23,7 @@ import {
   Quote,
   Redo,
   Strikethrough,
+  Table as TableIcon,
   Underline,
   Undo,
   Unlink,
@@ -120,9 +121,9 @@ export default function WordTextRibbon({
 }) {
   // Re-render toolbar active states smoothly whenever cursor/selection moves
   const [, setTick] = useState(0);
-  const [openMenu, setOpenMenu] = useState<"color" | "highlight" | "link" | null>(
-    null
-  );
+  const [openMenu, setOpenMenu] = useState<
+    "color" | "highlight" | "link" | "table" | null
+  >(null);
   const [linkUrl, setLinkUrl] = useState("");
   const [customColor, setCustomColor] = useState("#008080");
 
@@ -516,6 +517,67 @@ export default function WordTextRibbon({
                 </button>
               )}
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Standardized Spreadsheet Table Controls */}
+      <div className="relative">
+        <RibbonBtn
+          title={editor.isActive("table") ? "Table Options" : "Insert 3x3 Table"}
+          active={editor.isActive("table") || openMenu === "table"}
+          onClick={() => {
+            if (editor.isActive("table")) {
+              setOpenMenu((m) => (m === "table" ? null : "table"));
+            } else {
+              editor
+                .chain()
+                .focus()
+                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                .run();
+            }
+          }}
+        >
+          <TableIcon size={14} />
+        </RibbonBtn>
+
+        {openMenu === "table" && editor.isActive("table") && (
+          <div className="absolute left-0 top-full mt-2 w-44 py-1 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl z-50 text-xs">
+            {[
+              { label: "Add row above", fn: () => editor.chain().focus().addRowBefore().run() },
+              { label: "Add row below", fn: () => editor.chain().focus().addRowAfter().run() },
+              { label: "Delete row", fn: () => editor.chain().focus().deleteRow().run() },
+              { label: "Add column left", fn: () => editor.chain().focus().addColumnBefore().run() },
+              { label: "Add column right", fn: () => editor.chain().focus().addColumnAfter().run() },
+              { label: "Delete column", fn: () => editor.chain().focus().deleteColumn().run() },
+              { label: "Merge cells", fn: () => editor.chain().focus().mergeCells().run() },
+              { label: "Split cell", fn: () => editor.chain().focus().splitCell().run() },
+            ].map((act) => (
+              <button
+                key={act.label}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  act.fn();
+                  setOpenMenu(null);
+                }}
+                className="w-full px-3 py-1.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+              >
+                {act.label}
+              </button>
+            ))}
+            <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                editor.chain().focus().deleteTable().run();
+                setOpenMenu(null);
+              }}
+              className="w-full px-3 py-1.5 text-left text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 cursor-pointer"
+            >
+              Delete table
+            </button>
           </div>
         )}
       </div>

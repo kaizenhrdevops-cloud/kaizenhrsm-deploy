@@ -192,6 +192,7 @@ export type Database = {
       hrms_features: {
         Row: {
           bg_color: string
+          config: Json
           created_at: string | null
           description: string
           id: string
@@ -201,11 +202,14 @@ export type Database = {
           media_type: string
           module_slug: string
           order_index: number
+          section_type: string
+          subtitle: string
           title: string
           updated_at: string | null
         }
         Insert: {
           bg_color?: string
+          config?: Json
           created_at?: string | null
           description?: string
           id?: string
@@ -215,11 +219,14 @@ export type Database = {
           media_type?: string
           module_slug: string
           order_index?: number
+          section_type?: string
+          subtitle?: string
           title?: string
           updated_at?: string | null
         }
         Update: {
           bg_color?: string
+          config?: Json
           created_at?: string | null
           description?: string
           id?: string
@@ -229,6 +236,8 @@ export type Database = {
           media_type?: string
           module_slug?: string
           order_index?: number
+          section_type?: string
+          subtitle?: string
           title?: string
           updated_at?: string | null
         }
@@ -244,8 +253,13 @@ export type Database = {
       }
       hrms_modules: {
         Row: {
+          card_image_src: string
           created_at: string | null
+          custom_theme: Json | null
+          editor_mode: string
+          freeform_doc: Json | null
           hero_bg: string
+          hero_config: Json | null
           icon_name: string
           image_ratio: string
           image_src: string
@@ -256,11 +270,18 @@ export type Database = {
           slug: string
           status: string
           tagline: string
+          template_id: string | null
           updated_at: string | null
+          use_custom_theme: boolean
         }
         Insert: {
+          card_image_src?: string
           created_at?: string | null
+          custom_theme?: Json | null
+          editor_mode?: string
+          freeform_doc?: Json | null
           hero_bg?: string
+          hero_config?: Json | null
           icon_name?: string
           image_ratio?: string
           image_src?: string
@@ -271,11 +292,18 @@ export type Database = {
           slug: string
           status?: string
           tagline?: string
+          template_id?: string | null
           updated_at?: string | null
+          use_custom_theme?: boolean
         }
         Update: {
+          card_image_src?: string
           created_at?: string | null
+          custom_theme?: Json | null
+          editor_mode?: string
+          freeform_doc?: Json | null
           hero_bg?: string
+          hero_config?: Json | null
           icon_name?: string
           image_ratio?: string
           image_src?: string
@@ -286,9 +314,88 @@ export type Database = {
           slug?: string
           status?: string
           tagline?: string
+          template_id?: string | null
           updated_at?: string | null
+          use_custom_theme?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "hrms_modules_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "hrms_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hrms_templates: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string
+          freeform_doc: Json | null
+          hero_defaults: Json
+          id: string
+          is_default: boolean
+          is_system: boolean
+          mode: string
+          name: string
+          slug: string
+          starter_sections: Json
+          theme: Json
+          updated_at: string | null
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string
+          freeform_doc?: Json | null
+          hero_defaults?: Json
+          id?: string
+          is_default?: boolean
+          is_system?: boolean
+          mode?: string
+          name: string
+          slug: string
+          starter_sections?: Json
+          theme?: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string
+          freeform_doc?: Json | null
+          hero_defaults?: Json
+          id?: string
+          is_default?: boolean
+          is_system?: boolean
+          mode?: string
+          name?: string
+          slug?: string
+          starter_sections?: Json
+          theme?: Json
+          updated_at?: string | null
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hrms_templates_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hrms_templates_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       navbar_items: {
         Row: {
@@ -926,6 +1033,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      save_hrms_module_atomic: {
+        Args: {
+          p_original_slug: string
+          p_slug: string
+          p_name: string
+          p_tagline: string
+          p_image_src: string
+          p_card_image_src: string
+          p_image_ratio: string
+          p_hero_bg: string
+          p_nav_description: string
+          p_icon_name: string
+          p_outro_text: string | null
+          p_status: string
+          p_editor_mode: string
+          p_template_id: string | null
+          p_use_custom_theme: boolean
+          p_custom_theme: Json | null
+          p_hero_config: Json | null
+          p_freeform_doc: Json | null
+          p_features: Json | null
+        }
+        Returns: undefined
+      }
       generate_short_id: { Args: never; Returns: string }
       get_all_users_with_profiles: {
         Args: never
