@@ -13,11 +13,15 @@ export default function HrmsIconPicker({
   value,
   onChange,
   compact = false,
+  iconOnly = false,
+  accent = "blue",
   ariaLabel = "Choose icon",
 }: {
   value?: string;
   onChange: (iconName: string) => void;
   compact?: boolean;
+  iconOnly?: boolean;
+  accent?: "blue" | "amber";
   ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -53,32 +57,50 @@ export default function HrmsIconPicker({
     return HRMS_ICON_NAMES.filter((name) => name.toLowerCase().includes(q));
   }, [query]);
 
+  const iconAccentCls =
+    accent === "amber"
+      ? "border-amber-200 bg-amber-50 text-amber-600 hover:border-amber-400"
+      : "border-blue-100 bg-blue-50 text-blue-600 hover:border-blue-400";
+
   return (
     <div ref={containerRef} className="relative">
-      <button
-        type="button"
-        aria-label={ariaLabel}
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className={`flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25 transition-colors cursor-pointer ${
-          compact ? "px-2.5 py-1.5 text-xs" : "w-full px-3 py-2 text-sm"
-        }`}
-      >
-        <span className="flex items-center gap-2 min-w-0">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300">
-            <SelectedIcon size={14} />
-          </span>
-          <span className="truncate font-medium">
-            {value?.trim() || "Auto / Default"}
-          </span>
-        </span>
-        <ChevronDown
-          size={14}
-          className={`shrink-0 text-slate-400 transition-transform ${
-            open ? "rotate-180" : ""
+      {iconOnly ? (
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          title="Click to change icon"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border shadow-xs transition-all hover:scale-105 focus:outline-none focus:ring-2 focus:ring-blue-500/30 cursor-pointer ${iconAccentCls}`}
+        >
+          <SelectedIcon size={16} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className={`flex items-center justify-between gap-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25 transition-colors cursor-pointer ${
+            compact ? "px-2.5 py-1.5 text-xs" : "w-full px-3 py-2 text-sm"
           }`}
-        />
-      </button>
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300">
+              <SelectedIcon size={14} />
+            </span>
+            <span className="truncate font-medium">
+              {value?.trim() || "Auto / Default"}
+            </span>
+          </span>
+          <ChevronDown
+            size={14}
+            className={`shrink-0 text-slate-400 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      )}
 
       {open && (
         <div className="absolute left-0 top-full z-40 mt-1.5 w-72 sm:w-80 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl p-3 space-y-2.5">

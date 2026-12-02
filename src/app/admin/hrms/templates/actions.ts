@@ -8,6 +8,7 @@ import { PUBLIC_HRMS_TAG } from "@/lib/cache-tags";
 import {
   ENTERPRISE_BLUEPRINT_THEME,
   convertStructuredToFreeformDoc,
+  createBlankFreeformDoc,
   normalizeHeroConfig,
   normalizeStarterSections,
   normalizeTemplateRow,
@@ -164,6 +165,7 @@ export async function createHrmsTemplate(input: {
   description?: string;
   mode: HrmsEditorMode;
   baseTemplateId?: string | null;
+  freeformStarter?: "blank" | "blueprint";
 }): Promise<{ success: boolean; templateId?: string; message: string }> {
   const { user, error } = await requireStaff();
   if (error || !user) return { success: false, message: error || "Unauthorized" };
@@ -181,7 +183,11 @@ export async function createHrmsTemplate(input: {
   let starterSections: HrmsStructuredSection[] = [];
   let freeformDoc: FreeformDocument | null =
     input.mode === "freeform"
-      ? convertStructuredToFreeformDoc({ name: cleanName, tagline: "Custom freeform HRMS module template.", sections: [] })
+      ? createBlankFreeformDoc({
+          name: cleanName,
+          description: (input.description || "").trim(),
+          starter: input.freeformStarter || "blank",
+        })
       : null;
 
   if (input.baseTemplateId) {
@@ -197,13 +203,14 @@ export async function createHrmsTemplate(input: {
       starterSections = normalized.starter_sections;
       if (input.mode === "freeform") {
         freeformDoc =
-          normalized.freeform_doc ||
-          convertStructuredToFreeformDoc({
-            name: cleanName,
-            tagline: normalized.description || "Custom HRMS template",
-            hero_config: normalized.hero_defaults,
-            sections: normalized.starter_sections,
-          });
+          normalized.freeform_doc
+            ? structuredClone(normalized.freeform_doc)
+            : convertStructuredToFreeformDoc({
+                name: cleanName,
+                tagline: normalized.description || "Custom HRMS template",
+                hero_config: normalized.hero_defaults,
+                sections: normalized.starter_sections,
+              });
       }
     }
   }
@@ -262,8 +269,10 @@ export async function saveHrmsTemplate(
   if (!cleanName) return { success: false, message: "Template name is required." };
 
   const adminClient = getServiceClient();
+  const safeDefault =
+    input.mode === "freeform" ? false : Boolean(input.is_default);
 
-  if (input.is_default) {
+  if (safeDefault) {
     await adminClient
       .from("hrms_templates")
       .update({ is_default: false })
@@ -281,7 +290,11 @@ export async function saveHrmsTemplate(
       name: cleanName,
       description: input.description.trim(),
       mode: input.mode,
-      ...(typeof input.is_default === "boolean" ? { is_default: input.is_default } : {}),
+      ...(input.mode === "freeform"
+        ? { is_default: false }
+        : typeof input.is_default === "boolean"
+          ? { is_default: input.is_default }
+          : {}),
       theme: cleanTheme as unknown as Json,
       hero_defaults: cleanHero as unknown as Json,
       starter_sections: cleanSections as unknown as Json,
@@ -294,7 +307,7 @@ export async function saveHrmsTemplate(
   if (updErr) return { success: false, message: updErr.message };
 
   await logAudit(user.id, "hrms_template.update", {
-    message: `Updated HRMS template "${cleanName}" (live-linked pages refreshed)`,
+    message: `Updated HRMS template "${cleanName}" (${input.mode})`,
     template_id: id,
   });
 
@@ -302,7 +315,10 @@ export async function saveHrmsTemplate(
   revalidatePath(`/admin/hrms/templates/${id}`);
   return {
     success: true,
-    message: "Template saved! All live-linked HRMS pages now reflect this theme.",
+    message:
+      input.mode === "freeform"
+        ? "Freeform canvas template saved!"
+        : "Template saved! All live-linked HRMS pages now reflect this theme.",
   };
 }
 

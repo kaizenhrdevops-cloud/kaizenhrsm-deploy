@@ -2,8 +2,10 @@
 import {
   BRAND_HERO_GRADIENT,
   normalizeFreeformDocument,
+  type CanvasElement,
   type FontFamilyKey,
   type FreeformDocument,
+  type FreeformSection,
 } from "@/data/about-us-defaults";
 
 export type HrmsEditorMode = "structured" | "freeform";
@@ -886,6 +888,469 @@ export function normalizeTemplateRow(
   };
 }
 
+export type FreeformSectionPresetKind =
+  | "blank"
+  | "teal-hero"
+  | "hero-split"
+  | "capability-2x2"
+  | "stats-row"
+  | "closing-banner";
+
+function uidSuffix(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/**
+ * Generates a ready-to-edit FreeformSection preset for HRMS Freeform templates
+ * and modules, eliminating repetitive manual alignment from zero.
+ */
+export function createFreeformSectionPreset(
+  preset: FreeformSectionPresetKind,
+  options?: {
+    index?: number;
+    name?: string;
+    eyebrow?: string;
+    subtitle?: string;
+    description?: string;
+    imageSrc?: string;
+    outroText?: string;
+  }
+): FreeformSection {
+  const s = uidSuffix();
+  const num = (options?.index ?? 0) + 1;
+  const titleText = options?.name?.trim() || "HRMS Module Title";
+  const subtitleText = options?.subtitle?.trim() || "Streamlined Enterprise HR Workflow";
+  const descText =
+    options?.description?.trim() ||
+    "Centralize core HR data, eliminate manual spreadsheets, and keep downstream processes synced in real time.";
+  const outroCopy =
+    options?.outroText?.trim() ||
+    "Gain a unified, reliable, and compliant HR foundation tailored for growing teams.";
+
+  if (preset === "blank") {
+    return {
+      id: `sec-${s}`,
+      name: `Blank Section ${num}`,
+      backgroundType: "solid",
+      backgroundColor: "#FFFFFF",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: false,
+      desktopHeight: 420,
+      mobileHeight: 380,
+      elements: [],
+    };
+  }
+
+  if (preset === "teal-hero") {
+    return {
+      id: `sec-${s}`,
+      name: `Brand Band ${num}`,
+      backgroundType: "gradient",
+      backgroundColor: "#008080",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: true,
+      desktopHeight: 380,
+      mobileHeight: 360,
+      elements: [],
+    };
+  }
+
+  if (preset === "hero-split") {
+    const rightVisualElements: CanvasElement[] = options?.imageSrc?.trim()
+      ? [
+          {
+            id: `el-${s}-img`,
+            name: "Hero Showcase Image",
+            type: "image",
+            zIndex: 5,
+            desktop: { x: 664, y: 84, w: 466, h: 288 },
+            mobile: { x: 20, y: 368, w: 350, h: 204 },
+            props: {
+              src: options.imageSrc.trim(),
+              alt: titleText,
+              shape: "rounded",
+              objectFit: "cover",
+              objectPosition: "center",
+              borderRadius: 18,
+              borderWidth: 2,
+              borderColor: "rgba(255,255,255,0.25)",
+              backgroundColor: "#FFFFFF",
+              shadow: "2xl",
+            },
+          },
+        ]
+      : [
+          {
+            id: `el-${s}-panel`,
+            name: "Architecture Highlight Frame",
+            type: "shape",
+            zIndex: 2,
+            desktop: { x: 664, y: 74, w: 466, h: 308 },
+            mobile: { x: 20, y: 362, w: 350, h: 220 },
+            props: {
+              shapeKind: "rectangle",
+              backgroundColor: "rgba(255,255,255,0.96)",
+              borderColor: "rgba(255,255,255,0.45)",
+              borderWidth: 1,
+              borderRadius: 20,
+              shadow: "2xl",
+            },
+          },
+          {
+            id: `el-${s}-callout-1`,
+            name: "Highlight Card 1",
+            type: "callout",
+            zIndex: 4,
+            desktop: { x: 688, y: 100, w: 418, h: 122 },
+            mobile: { x: 34, y: 378, w: 322, h: 92 },
+            props: {
+              icon: "ShieldCheck",
+              title: "Unified Single Source of Truth",
+              text: "Validated records synced automatically across every connected module.",
+              accentColor: "#1D4ED8",
+              backgroundColor: "#F8FAFC",
+              borderColor: "#E2E8F0",
+              textColor: "#0F2544",
+              borderRadius: 14,
+            },
+          },
+          {
+            id: `el-${s}-callout-2`,
+            name: "Highlight Card 2",
+            type: "callout",
+            zIndex: 4,
+            desktop: { x: 688, y: 236, w: 418, h: 122 },
+            mobile: { x: 34, y: 478, w: 322, h: 92 },
+            props: {
+              icon: "TrendingUp",
+              title: "Real-Time Workflow Sync",
+              text: "Replace manual spreadsheets with audit-ready policy enforcement.",
+              accentColor: "#D97706",
+              backgroundColor: "#F8FAFC",
+              borderColor: "#E2E8F0",
+              textColor: "#0F2544",
+              borderRadius: 14,
+            },
+          },
+        ];
+
+    return {
+      id: `sec-${s}`,
+      name: "Split Hero Section",
+      backgroundType: "gradient",
+      backgroundColor: "#0F2544",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: true,
+      desktopHeight: 460,
+      mobileHeight: 610,
+      elements: [
+        {
+          id: `el-${s}-badge`,
+          name: "Category Eyebrow",
+          type: "text",
+          zIndex: 3,
+          desktop: { x: 70, y: 84, w: 280, h: 32 },
+          mobile: { x: 20, y: 40, w: 250, h: 30 },
+          props: {
+            tag: "p",
+            fontFamily: "inter",
+            textStyle: "pill-badge",
+            content: options?.eyebrow || "KAIZEN HRMS MODULE",
+            fontSize: 12,
+            mobileFontSize: 11,
+            fontWeight: "700",
+            textTransform: "uppercase",
+            lineHeight: 1.2,
+            textAlign: "center",
+            color: "#FEF3C7",
+            backgroundColor: "rgba(255,255,255,0.12)",
+            borderColor: "rgba(255,255,255,0.28)",
+            borderRadius: 999,
+            padding: 6,
+          },
+        },
+        {
+          id: `el-${s}-title`,
+          name: "Hero Title",
+          type: "text",
+          zIndex: 4,
+          desktop: { x: 70, y: 130, w: 560, h: 72 },
+          mobile: { x: 20, y: 84, w: 350, h: 54 },
+          props: {
+            tag: "h1",
+            fontFamily: "inter",
+            textStyle: "plain",
+            content: titleText,
+            fontSize: 44,
+            mobileFontSize: 30,
+            fontWeight: "800",
+            lineHeight: 1.15,
+            textAlign: "left",
+            color: "#FFFFFF",
+          },
+        },
+        {
+          id: `el-${s}-sub`,
+          name: "Hero Subtitle",
+          type: "text",
+          zIndex: 4,
+          desktop: { x: 70, y: 208, w: 560, h: 38 },
+          mobile: { x: 20, y: 148, w: 350, h: 34 },
+          props: {
+            tag: "p",
+            fontFamily: "inter",
+            textStyle: "plain",
+            content: subtitleText,
+            fontSize: 20,
+            mobileFontSize: 17,
+            fontWeight: "600",
+            lineHeight: 1.35,
+            textAlign: "left",
+            color: "#CCFBF1",
+          },
+        },
+        {
+          id: `el-${s}-desc`,
+          name: "Hero Narrative",
+          type: "text",
+          zIndex: 4,
+          desktop: { x: 70, y: 256, w: 550, h: 112 },
+          mobile: { x: 20, y: 192, w: 350, h: 140 },
+          props: {
+            tag: "p",
+            fontFamily: "inter",
+            textStyle: "plain",
+            content: descText,
+            fontSize: 16,
+            mobileFontSize: 14,
+            fontWeight: "400",
+            lineHeight: 1.65,
+            textAlign: "left",
+            color: "rgba(255,255,255,0.9)",
+          },
+        },
+        ...rightVisualElements,
+      ],
+    };
+  }
+
+  if (preset === "capability-2x2") {
+    const defaults = [
+      { icon: "Users" as const, title: "Core Record Control", text: "Organize employee attributes, assignments, and custom fields in one structured workspace.", accent: "#1D4ED8" },
+      { icon: "ShieldCheck" as const, title: "Statutory Compliance", text: "Built-in rules aligned with local Malaysian payroll, tax, and statutory requirements.", accent: "#D97706" },
+      { icon: "TrendingUp" as const, title: "Automated Approvals", text: "Multi-tier routing ensures requests move quickly with full audit traceability.", accent: "#1D4ED8" },
+      { icon: "Layers" as const, title: "Cross-Module Sync", text: "Every approved update reflects across payroll, leave, attendance, and reporting.", accent: "#D97706" },
+    ];
+    return {
+      id: `sec-${s}`,
+      name: "Core Capabilities (2x2)",
+      backgroundType: "solid",
+      backgroundColor: "#F8FAFC",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: false,
+      desktopHeight: 430,
+      mobileHeight: 740,
+      elements: defaults.map((card, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        return {
+          id: `el-${s}-cap-${i + 1}`,
+          name: card.title,
+          type: "callout" as const,
+          zIndex: 3 + i,
+          desktop: { x: col === 0 ? 70 : 612, y: 44 + row * 176, w: 518, h: 152 },
+          mobile: { x: 20, y: 28 + i * 176, w: 350, h: 158 },
+          props: {
+            icon: card.icon,
+            title: card.title,
+            text: card.text,
+            accentColor: card.accent,
+            backgroundColor: "#FFFFFF",
+            borderColor: "#E2E8F0",
+            textColor: "#0F2544",
+            borderRadius: 16,
+          },
+        };
+      }),
+    };
+  }
+
+  if (preset === "stats-row") {
+    const stats = [
+      { value: "100%", label: "Audit Trail Coverage", valueColor: "#1D4ED8" },
+      { value: "< 5 min", label: "Onboarding Record Setup", valueColor: "#0F2544" },
+      { value: "Zero", label: "Manual Duplicate Re-Keying", valueColor: "#D97706" },
+    ];
+    return {
+      id: `sec-${s}`,
+      name: "KPI Metrics Strip",
+      backgroundType: "solid",
+      backgroundColor: "#FFFFFF",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: false,
+      desktopHeight: 230,
+      mobileHeight: 430,
+      elements: stats.map((st, i) => ({
+        id: `el-${s}-stat-${i + 1}`,
+        name: st.label,
+        type: "stat" as const,
+        zIndex: 3 + i,
+        desktop: { x: 70 + i * 364, y: 40, w: 332, h: 148 },
+        mobile: { x: 20, y: 24 + i * 134, w: 350, h: 118 },
+        props: {
+          value: st.value,
+          label: st.label,
+          valueColor: st.valueColor,
+          labelColor: "#475569",
+          backgroundColor: "#F8FAFC",
+          borderColor: "#E2E8F0",
+          borderRadius: 16,
+          textAlign: "center",
+          shadow: "sm",
+        },
+      })),
+    };
+  }
+
+  return {
+    id: `sec-${s}`,
+    name: "Closing Confidence Banner",
+    backgroundType: "solid",
+    backgroundColor: "#FFFFFF",
+    backgroundGradient: BRAND_HERO_GRADIENT,
+    showGridPattern: false,
+    desktopHeight: 260,
+    mobileHeight: 320,
+    elements: [
+      {
+        id: `el-${s}-box`,
+        name: "Navy Banner Card",
+        type: "shape",
+        zIndex: 1,
+        desktop: { x: 70, y: 36, w: 1060, h: 184 },
+        mobile: { x: 20, y: 24, w: 350, h: 268 },
+        props: {
+          shapeKind: "rectangle",
+          backgroundColor: "#0F2544",
+          borderColor: "#1E3A8A",
+          borderWidth: 1,
+          borderRadius: 20,
+          shadow: "lg",
+        },
+      },
+      {
+        id: `el-${s}-eyebrow`,
+        name: "Banner Eyebrow",
+        type: "text",
+        zIndex: 3,
+        desktop: { x: 108, y: 66, w: 420, h: 22 },
+        mobile: { x: 40, y: 48, w: 310, h: 22 },
+        props: {
+          tag: "p",
+          fontFamily: "inter",
+          textStyle: "plain",
+          content: "BUILT FOR ENTERPRISE CONFIDENCE",
+          fontSize: 12,
+          mobileFontSize: 11,
+          fontWeight: "700",
+          textTransform: "uppercase",
+          lineHeight: 1.2,
+          letterSpacing: 0.08,
+          textAlign: "left",
+          color: "#FCD34D",
+        },
+      },
+      {
+        id: `el-${s}-text`,
+        name: "Banner Statement",
+        type: "text",
+        zIndex: 3,
+        desktop: { x: 108, y: 98, w: 690, h: 92 },
+        mobile: { x: 40, y: 80, w: 310, h: 120 },
+        props: {
+          tag: "p",
+          fontFamily: "inter",
+          textStyle: "plain",
+          content: outroCopy,
+          fontSize: 19,
+          mobileFontSize: 16,
+          fontWeight: "500",
+          lineHeight: 1.55,
+          textAlign: "left",
+          color: "#F1F5F9",
+        },
+      },
+      {
+        id: `el-${s}-cta`,
+        name: "Request Demo CTA",
+        type: "button",
+        zIndex: 4,
+        desktop: { x: 860, y: 104, w: 224, h: 48 },
+        mobile: { x: 55, y: 218, w: 280, h: 46 },
+        props: {
+          label: "Request a Demo",
+          href: "/company/contact-us",
+          openInNewTab: false,
+          variant: "solid",
+          hoverEffect: "lift",
+          showArrow: true,
+          shadow: "md",
+          backgroundColor: "#FACC15",
+          textColor: "#0F172A",
+          borderColor: "#FACC15",
+          borderRadius: 999,
+          fontSize: 14,
+        },
+      },
+    ],
+  };
+}
+
+/**
+ * Generates a truly blank FreeformDocument (1 clean editable section) or
+ * a clean 3-section Blueprint Starter document without hardcoded module assets.
+ */
+export function createBlankFreeformDoc(options?: {
+  name?: string;
+  description?: string;
+  starter?: "blank" | "blueprint";
+}): FreeformDocument {
+  if (options?.starter === "blueprint") {
+    return {
+      version: 1,
+      pageBgColor: "#F8FAFC",
+      sections: [
+        createFreeformSectionPreset("hero-split", {
+          name: options?.name || "New HRMS Module",
+          description: options?.description,
+        }),
+        createFreeformSectionPreset("capability-2x2"),
+        createFreeformSectionPreset("closing-banner", {
+          outroText: options?.description,
+        }),
+      ],
+    };
+  }
+
+  return {
+    version: 1,
+    pageBgColor: "#FFFFFF",
+    sections: [
+      {
+        id: `sec-${uidSuffix()}`,
+        name: "Main Canvas",
+        backgroundType: "solid",
+        backgroundColor: "#FFFFFF",
+        backgroundGradient: BRAND_HERO_GRADIENT,
+        showGridPattern: false,
+        desktopHeight: 520,
+        mobileHeight: 460,
+        elements: [],
+      },
+    ],
+  };
+}
+
 /**
  * Generates a clean FreeformDocument pre-filled from an existing structured
  * HRMS module so switching to Freeform Canvas mode never starts blank.
@@ -918,7 +1383,7 @@ export function convertStructuredToFreeformDoc(input: {
     }
   }
 
-  const cardElements = featureCards.slice(0, 4).map((card, i) => {
+  const cardElements: CanvasElement[] = featureCards.slice(0, 4).map((card, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
     return {
@@ -943,233 +1408,264 @@ export function convertStructuredToFreeformDoc(input: {
 
   const gridRows = Math.max(1, Math.ceil(Math.min(4, featureCards.length) / 2));
 
+  const heroRightElements: CanvasElement[] = input.image_src?.trim()
+    ? [
+        {
+          id: "hrms-ff-img",
+          name: "Module Showcase Visual",
+          type: "image",
+          zIndex: 5,
+          desktop: { x: 664, y: 118, w: 466, h: 288 },
+          mobile: { x: 20, y: 388, w: 350, h: 204 },
+          props: {
+            src: input.image_src.trim(),
+            alt: input.name,
+            shape: "rounded",
+            objectFit: "cover",
+            objectPosition: "center",
+            borderRadius: 18,
+            borderWidth: 2,
+            borderColor: "rgba(255,255,255,0.25)",
+            backgroundColor: "#FFFFFF",
+            shadow: "2xl",
+          },
+        },
+      ]
+    : [
+        {
+          id: "hrms-ff-highlight",
+          name: "Module Highlight Card",
+          type: "callout",
+          zIndex: 5,
+          desktop: { x: 664, y: 126, w: 466, h: 196 },
+          mobile: { x: 20, y: 388, w: 350, h: 160 },
+          props: {
+            icon: "ShieldCheck",
+            title: heroSubtitle,
+            text: "Replace or customize this visual card with a screenshot, KPI block, or workflow diagram in Freeform Canvas.",
+            accentColor: "#1D4ED8",
+            backgroundColor: "#FFFFFF",
+            borderColor: "rgba(255,255,255,0.45)",
+            textColor: "#0F2544",
+            borderRadius: 18,
+          },
+        },
+      ];
+
+  const convertedSections: FreeformSection[] = [
+    {
+      id: "hrms-ff-hero",
+      name: "Module Hero",
+      backgroundType: "gradient",
+      backgroundColor: "#0F2544",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: true,
+      desktopHeight: 460,
+      mobileHeight: 620,
+      elements: [
+        {
+          id: "hrms-ff-badge",
+          name: "Module Eyebrow",
+          type: "text",
+          zIndex: 3,
+          desktop: { x: 70, y: 112, w: 280, h: 32 },
+          mobile: { x: 20, y: 98, w: 260, h: 30 },
+          props: {
+            tag: "p",
+            fontFamily: "inter",
+            textStyle: "pill-badge",
+            content: input.hero_config?.eyebrow || "KAIZEN HRMS MODULE",
+            fontSize: 12,
+            mobileFontSize: 11,
+            fontWeight: "700",
+            textTransform: "uppercase",
+            lineHeight: 1.2,
+            textAlign: "center",
+            color: "#FEF3C7",
+            backgroundColor: "rgba(255,255,255,0.12)",
+            borderColor: "rgba(255,255,255,0.28)",
+            borderRadius: 999,
+            padding: 6,
+          },
+        },
+        {
+          id: "hrms-ff-title",
+          name: "Module Title",
+          type: "text",
+          zIndex: 4,
+          desktop: { x: 70, y: 158, w: 560, h: 72 },
+          mobile: { x: 20, y: 140, w: 350, h: 56 },
+          props: {
+            tag: "h1",
+            fontFamily: "inter",
+            textStyle: "plain",
+            content: input.name,
+            fontSize: 44,
+            mobileFontSize: 30,
+            fontWeight: "800",
+            lineHeight: 1.15,
+            textAlign: "left",
+            color: "#FFFFFF",
+          },
+        },
+        {
+          id: "hrms-ff-sub",
+          name: "Module Subtitle",
+          type: "text",
+          zIndex: 4,
+          desktop: { x: 70, y: 236, w: 560, h: 38 },
+          mobile: { x: 20, y: 204, w: 350, h: 34 },
+          props: {
+            tag: "p",
+            fontFamily: "inter",
+            textStyle: "plain",
+            content: heroSubtitle,
+            fontSize: 20,
+            mobileFontSize: 17,
+            fontWeight: "600",
+            lineHeight: 1.35,
+            textAlign: "left",
+            color: "#CCFBF1",
+          },
+        },
+        {
+          id: "hrms-ff-desc",
+          name: "Module Narrative",
+          type: "text",
+          zIndex: 4,
+          desktop: { x: 70, y: 284, w: 550, h: 112 },
+          mobile: { x: 20, y: 248, w: 350, h: 120 },
+          props: {
+            tag: "p",
+            fontFamily: "inter",
+            textStyle: "plain",
+            content: heroDesc,
+            fontSize: 16,
+            mobileFontSize: 14,
+            fontWeight: "400",
+            lineHeight: 1.65,
+            textAlign: "left",
+            color: "rgba(255,255,255,0.9)",
+          },
+        },
+        ...heroRightElements,
+      ],
+    },
+  ];
+
+  if (cardElements.length > 0) {
+    convertedSections.push({
+      id: "hrms-ff-capabilities",
+      name: "Core Capabilities",
+      backgroundType: "solid",
+      backgroundColor: "#F8FAFC",
+      backgroundGradient: BRAND_HERO_GRADIENT,
+      showGridPattern: false,
+      desktopHeight: Math.max(260, gridRows * 176 + 96),
+      mobileHeight: Math.max(260, Math.min(4, featureCards.length) * 182 + 64),
+      elements: cardElements,
+    });
+  }
+
+  convertedSections.push({
+    id: "hrms-ff-closing",
+    name: "Closing Confidence Banner",
+    backgroundType: "solid",
+    backgroundColor: "#FFFFFF",
+    backgroundGradient: BRAND_HERO_GRADIENT,
+    showGridPattern: false,
+    desktopHeight: 260,
+    mobileHeight: 320,
+    elements: [
+      {
+        id: "hrms-ff-closing-box",
+        name: "Navy Banner Card",
+        type: "shape",
+        zIndex: 1,
+        desktop: { x: 70, y: 36, w: 1060, h: 184 },
+        mobile: { x: 20, y: 24, w: 350, h: 268 },
+        props: {
+          shapeKind: "rectangle",
+          backgroundColor: "#0F2544",
+          borderColor: "#1E3A8A",
+          borderWidth: 1,
+          borderRadius: 20,
+          shadow: "lg",
+        },
+      },
+      {
+        id: "hrms-ff-closing-eyebrow",
+        name: "Banner Eyebrow",
+        type: "text",
+        zIndex: 3,
+        desktop: { x: 108, y: 66, w: 420, h: 22 },
+        mobile: { x: 40, y: 48, w: 310, h: 22 },
+        props: {
+          tag: "p",
+          fontFamily: "inter",
+          textStyle: "plain",
+          content: "BUILT FOR ENTERPRISE CONFIDENCE",
+          fontSize: 12,
+          mobileFontSize: 11,
+          fontWeight: "700",
+          textTransform: "uppercase",
+          lineHeight: 1.2,
+          letterSpacing: 0.08,
+          textAlign: "left",
+          color: "#FCD34D",
+        },
+      },
+      {
+        id: `hrms-ff-closing-text`,
+        name: "Banner Statement",
+        type: "text",
+        zIndex: 3,
+        desktop: { x: 108, y: 98, w: 690, h: 92 },
+        mobile: { x: 40, y: 80, w: 310, h: 120 },
+        props: {
+          tag: "p",
+          fontFamily: "inter",
+          textStyle: "plain",
+          content:
+            input.outro_text ||
+            `With ${input.name}, your HR team gains a trusted, centralized, and future-ready foundation to manage your people.`,
+          fontSize: 19,
+          mobileFontSize: 16,
+          fontWeight: "500",
+          lineHeight: 1.55,
+          textAlign: "left",
+          color: "#F1F5F9",
+        },
+      },
+      {
+        id: "hrms-ff-closing-cta",
+        name: "Request Demo CTA",
+        type: "button",
+        zIndex: 4,
+        desktop: { x: 860, y: 104, w: 224, h: 48 },
+        mobile: { x: 55, y: 218, w: 280, h: 46 },
+        props: {
+          label: "Request a Demo",
+          href: "/company/contact-us",
+          openInNewTab: false,
+          variant: "solid",
+          hoverEffect: "lift",
+          showArrow: true,
+          shadow: "md",
+          backgroundColor: "#FACC15",
+          textColor: "#0F172A",
+          borderColor: "#FACC15",
+          borderRadius: 999,
+          fontSize: 14,
+        },
+      },
+    ],
+  });
+
   return {
     version: 1,
     pageBgColor: "#F8FAFC",
-    sections: [
-      {
-        id: "hrms-ff-hero",
-        name: "Module Hero",
-        backgroundType: "gradient",
-        backgroundColor: "#0F2544",
-        backgroundGradient: BRAND_HERO_GRADIENT,
-        showGridPattern: true,
-        desktopHeight: 460,
-        mobileHeight: 620,
-        elements: [
-          {
-            id: "hrms-ff-badge",
-            name: "Module Eyebrow",
-            type: "text",
-            zIndex: 3,
-            desktop: { x: 70, y: 112, w: 280, h: 32 },
-            mobile: { x: 20, y: 98, w: 260, h: 30 },
-            props: {
-              tag: "p",
-              fontFamily: "inter",
-              textStyle: "pill-badge",
-              content: input.hero_config?.eyebrow || "KAIZEN HRMS MODULE",
-              fontSize: 12,
-              mobileFontSize: 11,
-              fontWeight: "700",
-              textTransform: "uppercase",
-              lineHeight: 1.2,
-              textAlign: "center",
-              color: "#FEF3C7",
-              backgroundColor: "rgba(255,255,255,0.12)",
-              borderColor: "rgba(255,255,255,0.28)",
-              borderRadius: 999,
-              padding: 6,
-            },
-          },
-          {
-            id: "hrms-ff-title",
-            name: "Module Title",
-            type: "text",
-            zIndex: 4,
-            desktop: { x: 70, y: 158, w: 560, h: 72 },
-            mobile: { x: 20, y: 140, w: 350, h: 56 },
-            props: {
-              tag: "h1",
-              fontFamily: "inter",
-              textStyle: "plain",
-              content: input.name,
-              fontSize: 44,
-              mobileFontSize: 30,
-              fontWeight: "800",
-              lineHeight: 1.15,
-              textAlign: "left",
-              color: "#FFFFFF",
-            },
-          },
-          {
-            id: "hrms-ff-sub",
-            name: "Module Subtitle",
-            type: "text",
-            zIndex: 4,
-            desktop: { x: 70, y: 236, w: 560, h: 38 },
-            mobile: { x: 20, y: 204, w: 350, h: 34 },
-            props: {
-              tag: "p",
-              fontFamily: "inter",
-              textStyle: "plain",
-              content: heroSubtitle,
-              fontSize: 20,
-              mobileFontSize: 17,
-              fontWeight: "600",
-              lineHeight: 1.35,
-              textAlign: "left",
-              color: "#CCFBF1",
-            },
-          },
-          {
-            id: "hrms-ff-desc",
-            name: "Module Narrative",
-            type: "text",
-            zIndex: 4,
-            desktop: { x: 70, y: 284, w: 550, h: 112 },
-            mobile: { x: 20, y: 248, w: 350, h: 120 },
-            props: {
-              tag: "p",
-              fontFamily: "inter",
-              textStyle: "plain",
-              content: heroDesc,
-              fontSize: 16,
-              mobileFontSize: 14,
-              fontWeight: "400",
-              lineHeight: 1.65,
-              textAlign: "left",
-              color: "rgba(255,255,255,0.9)",
-            },
-          },
-          {
-            id: "hrms-ff-img",
-            name: "Module Showcase Visual",
-            type: "image",
-            zIndex: 5,
-            desktop: { x: 664, y: 118, w: 466, h: 288 },
-            mobile: { x: 20, y: 388, w: 350, h: 204 },
-            props: {
-              src: input.image_src || "/images/hrsm-modules/personnel_hub.png",
-              alt: input.name,
-              shape: "rounded",
-              objectFit: "cover",
-              objectPosition: "center",
-              borderRadius: 18,
-              borderWidth: 2,
-              borderColor: "rgba(255,255,255,0.25)",
-              backgroundColor: "#FFFFFF",
-              shadow: "2xl",
-            },
-          },
-        ],
-      },
-      {
-        id: "hrms-ff-capabilities",
-        name: "Core Capabilities",
-        backgroundType: "solid",
-        backgroundColor: "#F8FAFC",
-        backgroundGradient: BRAND_HERO_GRADIENT,
-        showGridPattern: false,
-        desktopHeight: Math.max(260, gridRows * 176 + 96),
-        mobileHeight: Math.max(260, Math.min(4, featureCards.length) * 182 + 64),
-        elements: cardElements,
-      },
-      {
-        id: "hrms-ff-closing",
-        name: "Closing Confidence Banner",
-        backgroundType: "solid",
-        backgroundColor: "#FFFFFF",
-        backgroundGradient: BRAND_HERO_GRADIENT,
-        showGridPattern: false,
-        desktopHeight: 260,
-        mobileHeight: 320,
-        elements: [
-          {
-            id: "hrms-ff-closing-box",
-            name: "Navy Banner Card",
-            type: "shape",
-            zIndex: 1,
-            desktop: { x: 70, y: 36, w: 1060, h: 184 },
-            mobile: { x: 20, y: 24, w: 350, h: 268 },
-            props: {
-              shapeKind: "rectangle",
-              backgroundColor: "#0F2544",
-              borderColor: "#1E3A8A",
-              borderWidth: 1,
-              borderRadius: 20,
-              shadow: "lg",
-            },
-          },
-          {
-            id: "hrms-ff-closing-eyebrow",
-            name: "Banner Eyebrow",
-            type: "text",
-            zIndex: 3,
-            desktop: { x: 108, y: 66, w: 420, h: 22 },
-            mobile: { x: 40, y: 48, w: 310, h: 22 },
-            props: {
-              tag: "p",
-              fontFamily: "inter",
-              textStyle: "plain",
-              content: "BUILT FOR ENTERPRISE CONFIDENCE",
-              fontSize: 12,
-              mobileFontSize: 11,
-              fontWeight: "700",
-              textTransform: "uppercase",
-              lineHeight: 1.2,
-              letterSpacing: 0.08,
-              textAlign: "left",
-              color: "#FCD34D",
-            },
-          },
-          {
-            id: "hrms-ff-closing-text",
-            name: "Banner Statement",
-            type: "text",
-            zIndex: 3,
-            desktop: { x: 108, y: 98, w: 690, h: 92 },
-            mobile: { x: 40, y: 80, w: 310, h: 120 },
-            props: {
-              tag: "p",
-              fontFamily: "inter",
-              textStyle: "plain",
-              content:
-                input.outro_text ||
-                `With ${input.name}, your HR team gains a trusted, centralized, and future-ready foundation to manage your people.`,
-              fontSize: 19,
-              mobileFontSize: 16,
-              fontWeight: "500",
-              lineHeight: 1.55,
-              textAlign: "left",
-              color: "#F1F5F9",
-            },
-          },
-          {
-            id: "hrms-ff-closing-cta",
-            name: "Request Demo CTA",
-            type: "button",
-            zIndex: 4,
-            desktop: { x: 860, y: 104, w: 224, h: 48 },
-            mobile: { x: 55, y: 218, w: 280, h: 46 },
-            props: {
-              label: "Request a Demo",
-              href: "/company/contact-us",
-              openInNewTab: false,
-              variant: "solid",
-              hoverEffect: "lift",
-              showArrow: true,
-              shadow: "md",
-              backgroundColor: "#FACC15",
-              textColor: "#0F172A",
-              borderColor: "#FACC15",
-              borderRadius: 999,
-              fontSize: 14,
-            },
-          },
-        ],
-      },
-    ],
+    sections: convertedSections,
   };
 }
 

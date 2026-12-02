@@ -8,6 +8,7 @@ import { PUBLIC_HRMS_TAG } from "@/lib/cache-tags";
 import {
   DEFAULT_HUB_SPOKE_DIAGRAM,
   convertStructuredToFreeformDoc,
+  createBlankFreeformDoc,
   createNeutralDiagramConfig,
   normalizeHeroConfig,
   normalizeSectionConfig,
@@ -348,12 +349,14 @@ export async function createHrmsModule(
     editorMode === "freeform"
       ? chosenTemplate?.freeform_doc
         ? structuredClone(chosenTemplate.freeform_doc)
-        : convertStructuredToFreeformDoc({
-            name: cleanName,
-            tagline: `Explore ${cleanName} in Kaizen HRMS.`,
-            hero_config: initialHero,
-            sections: chosenTemplate?.starter_sections || [],
-          })
+        : chosenTemplate
+          ? convertStructuredToFreeformDoc({
+              name: cleanName,
+              tagline: `Explore ${cleanName} in Kaizen HRMS.`,
+              hero_config: initialHero,
+              sections: chosenTemplate.starter_sections || [],
+            })
+          : createBlankFreeformDoc({ name: cleanName, starter: "blank" })
       : null;
 
   const insertPayload: Record<string, unknown> = {

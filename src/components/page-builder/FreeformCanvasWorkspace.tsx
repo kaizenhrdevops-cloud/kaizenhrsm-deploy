@@ -41,7 +41,6 @@ import {
   Youtube,
 } from "lucide-react";
 import {
-  BRAND_HERO_GRADIENT,
   autoLayoutSectionMobile,
   type Breakpoint,
   type CanvasElement,
@@ -51,6 +50,10 @@ import {
   type FreeformDocument,
   type FreeformSection,
 } from "@/data/about-us-defaults";
+import {
+  createFreeformSectionPreset,
+  type FreeformSectionPresetKind,
+} from "@/lib/hrms-template-schema";
 import type { PublicSettings } from "@/lib/public-settings";
 import type { PublicNavItem } from "@/data/navbar-defaults";
 import { SettingsProvider } from "@/components/layout/SettingsProvider";
@@ -285,6 +288,7 @@ export default function FreeformCanvasWorkspace({
   previewTitle = "Live Freeform Preview",
   relatedModules,
   heightClass = "h-[78vh] min-h-[640px]",
+  resetKey,
 }: {
   doc: FreeformDocument;
   onChange: (nextDoc: FreeformDocument) => void;
@@ -295,9 +299,12 @@ export default function FreeformCanvasWorkspace({
   previewTitle?: string;
   relatedModules?: RelatedModuleCard[];
   heightClass?: string;
+  resetKey?: string | number;
 }) {
   const [breakpoint, setBreakpoint] = useState<Breakpoint>("desktop");
-  const [zoom, setZoom] = useState(0.75);
+  const [zoomMode, setZoomMode] = useState<"fit" | number>("fit");
+  const [stageWrapWidth, setStageWrapWidth] = useState(820);
+  const stageWrapRef = useRef<HTMLDivElement>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [leftTab, setLeftTab] = useState<"elements" | "layers">("elements");
@@ -314,6 +321,36 @@ export default function FreeformCanvasWorkspace({
 
   const docRef = useRef(doc);
   docRef.current = doc;
+
+  useEffect(() => {
+    const el = stageWrapRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width;
+      if (w && w > 120) setStageWrapWidth(w);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (resetKey === undefined) return;
+    historyRef.current = [structuredClone(docRef.current)];
+    historyIndexRef.current = 0;
+    setSelectedSectionId(docRef.current.sections[0]?.id ?? null);
+    setSelectedElementId(null);
+    setEditingElementId(null);
+    setActiveTextEditor(null);
+    setHistoryTick((t) => t + 1);
+  }, [resetKey]);
+
+  const stageTargetWidth = breakpoint === "desktop" ? 1200 : 390;
+  const zoom =
+    zoomMode === "fit"
+      ? Number(
+          Math.min(1, Math.max(0.4, (stageWrapWidth - 64) / stageTargetWidth)).toFixed(2)
+        )
+      : zoomMode;
 
   const pushHistory = useCallback((snapshot: FreeformDocument) => {
     const sliced = historyRef.current.slice(0, historyIndexRef.current + 1);
@@ -403,7 +440,20 @@ export default function FreeformCanvasWorkspace({
       return;
     }
     const maxZ = targetSec.elements.reduce((m, e) => Math.max(m, e.zIndex), 1);
-    const el = createCanvasElement(kind, maxZ + 1);
+    const stagger = (targetSec.elements.length % 5) * 24;
+    const baseEl = createCanvasElement(kind, maxZ + 1);
+    const el: CanvasElement = {
+      ...baseEl,
+      desktop: {
+        ...baseEl.desktop,
+        x: Math.min(1100 - baseEl.desktop.w, baseEl.desktop.x + stagger),
+        y: Math.min(Math.max(40, targetSec.desktopHeight - baseEl.desktop.h - 16), baseEl.desktop.y + stagger),
+      },
+      mobile: {
+        ...baseEl.mobile,
+        y: Math.min(Math.max(24, targetSec.mobileHeight - baseEl.mobile.h - 16), baseEl.mobile.y + stagger),
+      },
+    };
     mutateDoc((prev) => ({
       ...prev,
       sections: prev.sections.map((sec) =>
@@ -478,18 +528,10 @@ export default function FreeformCanvasWorkspace({
     [mutateDoc]
   );
 
-  const handleAddSection = (preset: "blank" | "teal-hero") => {
-    const newSec: FreeformSection = {
-      id: makeId("sec"),
-      name: preset === "teal-hero" ? `Brand Band ${doc.sections.length + 1}` : `Section ${doc.sections.length + 1}`,
-      backgroundType: preset === "teal-hero" ? "gradient" : "solid",
-      backgroundColor: preset === "teal-hero" ? "#008080" : "#FFFFFF",
-      backgroundGradient: BRAND_HERO_GRADIENT,
-      showGridPattern: preset === "teal-hero",
-      desktopHeight: 380,
-      mobileHeight: 360,
-      elements: [],
-    };
+  const handleAddSection = (preset: FreeformSectionPresetKind) => {
+    const newSec: FreeformSection = createFreeformSectionPreset(preset, {
+      index: doc.sections.length,
+    });
     mutateDoc((prev) => ({ ...prev, sections: [...prev.sections, newSec] }));
     setSelectedSectionId(newSec.id);
     setSelectedElementId(null);
@@ -586,10 +628,10 @@ export default function FreeformCanvasWorkspace({
           <div className="h-12 px-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0 overflow-x-auto">
             <div className="flex items-center gap-2 shrink-0">
               <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg border border-slate-200 dark:border-slate-700">
-                <button type="button" onClick={() => { setBreakpoint("desktop"); setEditingElementId(null); setZoom(0.75); }} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${breakpoint === "desktop" ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"}`}>
+                <button type="button" onClick={() => { setBreakpoint("desktop"); setEditingElementId(null); }} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${breakpoint === "desktop" ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"}`}>
                   <Monitor size={13} /> Desktop
                 </button>
-                <button type="button" onClick={() => { setBreakpoint("mobile"); setEditingElementId(null); setZoom(1); }} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${breakpoint === "mobile" ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"}`}>
+                <button type="button" onClick={() => { setBreakpoint("mobile"); setEditingElementId(null); }} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer ${breakpoint === "mobile" ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"}`}>
                   <Smartphone size={13} /> Mobile
                 </button>
               </div>
@@ -612,12 +654,21 @@ export default function FreeformCanvasWorkspace({
                 <button type="button" disabled={!canRedo} onClick={handleRedo} title="Redo (Ctrl+Shift+Z)" className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 disabled:opacity-35 cursor-pointer"><Redo2 size={15} /></button>
               </div>
 
-              <select value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Canvas zoom" className="px-2 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                <option value={0.5}>50%</option>
-                <option value={0.65}>65%</option>
-                <option value={0.75}>75%</option>
-                <option value={0.9}>90%</option>
-                <option value={1}>100%</option>
+              <select
+                value={String(zoomMode)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setZoomMode(val === "fit" ? "fit" : Number(val));
+                }}
+                aria-label="Canvas zoom"
+                className="px-2 py-1 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              >
+                <option value="fit">Fit ({Math.round(zoom * 100)}%)</option>
+                <option value="0.5">50%</option>
+                <option value="0.65">65%</option>
+                <option value="0.75">75%</option>
+                <option value="0.9">90%</option>
+                <option value="1">100%</option>
               </select>
 
               <button type="button" onClick={() => setShowGrid((v) => !v)} title="Toggle 20px grid" className={`p-1.5 rounded-lg border cursor-pointer ${showGrid ? "bg-blue-50 border-blue-200 text-blue-600 dark:bg-blue-900/30 dark:border-blue-800" : "border-transparent text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}><Grid size={15} /></button>
@@ -640,28 +691,50 @@ export default function FreeformCanvasWorkspace({
               <div className="flex-1 overflow-y-auto p-3 space-y-4">
                 {leftTab === "elements" ? (
                   <>
-                    <div className="grid grid-cols-2 gap-2">
-                      {([
-                        { kind: "heading", label: "Heading", icon: Heading },
-                        { kind: "paragraph", label: "Text", icon: Type },
-                        { kind: "image", label: "Image", icon: ImageIcon },
-                        { kind: "icon", label: "Icon", icon: Star },
-                        { kind: "stat", label: "Stat Card", icon: BarChart3 },
-                        { kind: "callout", label: "Card Box", icon: Award },
-                        { kind: "button", label: "Button", icon: MousePointerClick },
-                        { kind: "shape", label: "Shape", icon: Square },
-                        { kind: "divider", label: "Divider", icon: Minus },
-                        { kind: "video", label: "YouTube", icon: Youtube },
-                      ] as const).map(({ kind, label, icon: Icon }) => (
-                        <button key={kind} type="button" onClick={() => handleAddElement(kind)} className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-blue-400 hover:bg-blue-50/60 dark:hover:bg-blue-950/30 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer">
-                          <Icon size={17} className="text-[#008080]" />
-                          <span className="text-[11px] font-semibold">{label}</span>
-                        </button>
-                      ))}
+                    <div className="space-y-1.5">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Insert Element
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {([
+                          { kind: "heading", label: "Heading", icon: Heading },
+                          { kind: "paragraph", label: "Paragraph", icon: Type },
+                          { kind: "callout", label: "Feature Card", icon: Award },
+                          { kind: "stat", label: "Stat Card", icon: BarChart3 },
+                          { kind: "image", label: "Image", icon: ImageIcon },
+                          { kind: "button", label: "Button CTA", icon: MousePointerClick },
+                          { kind: "icon", label: "Icon Badge", icon: Star },
+                          { kind: "shape", label: "Shape", icon: Square },
+                          { kind: "divider", label: "Divider", icon: Minus },
+                          { kind: "video", label: "YouTube", icon: Youtube },
+                        ] as const).map(({ kind, label, icon: Icon }) => (
+                          <button key={kind} type="button" onClick={() => handleAddElement(kind)} className="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-blue-400 hover:bg-blue-50/60 dark:hover:bg-blue-950/30 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer">
+                            <Icon size={17} className="text-[#008080]" />
+                            <span className="text-[11px] font-semibold">{label}</span>
+                          </button>
+                        ))}
+                      </div>
                     </div>
 
                     <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                      <button type="button" onClick={() => handleAddSection("blank")} className="w-full py-2 px-3 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-500 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"><Plus size={14} /> Blank Section</button>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        Add Section Block
+                      </p>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button type="button" onClick={() => handleAddSection("hero-split")} className="py-2 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-400 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer text-center">
+                          Split Hero
+                        </button>
+                        <button type="button" onClick={() => handleAddSection("capability-2x2")} className="py-2 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-400 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer text-center">
+                          2×2 Cards
+                        </button>
+                        <button type="button" onClick={() => handleAddSection("stats-row")} className="py-2 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-400 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer text-center">
+                          Stats Strip
+                        </button>
+                        <button type="button" onClick={() => handleAddSection("closing-banner")} className="py-2 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-blue-400 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer text-center">
+                          Navy CTA
+                        </button>
+                      </div>
+                      <button type="button" onClick={() => handleAddSection("blank")} className="w-full py-2 px-3 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 hover:border-blue-500 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"><Plus size={14} /> Blank White Section</button>
                       <button type="button" onClick={() => handleAddSection("teal-hero")} className="w-full py-2 px-3 rounded-lg border border-dashed border-teal-300 dark:border-teal-700 hover:border-teal-500 text-xs font-semibold text-teal-700 dark:text-teal-300 flex items-center justify-center gap-1.5 cursor-pointer"><Sparkles size={14} /> Brand Gradient Band</button>
                     </div>
                   </>
@@ -718,7 +791,7 @@ export default function FreeformCanvasWorkspace({
             </aside>
 
             {/* Center Word Ribbon + Canvas Stage */}
-            <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+            <div ref={stageWrapRef} className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
               {editingElementId && activeTextEditor && selectedSection && selectedElement && selectedElement.type === "text" && (
                 <WordTextRibbon
                   editor={activeTextEditor}

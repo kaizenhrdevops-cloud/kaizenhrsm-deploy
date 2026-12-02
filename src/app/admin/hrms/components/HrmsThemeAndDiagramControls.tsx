@@ -3,7 +3,7 @@
 
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
-import { Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Palette, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import {
   FONT_FAMILY_OPTIONS,
   resolveFontFamilyCss,
@@ -11,6 +11,7 @@ import {
 } from "@/data/about-us-defaults";
 import {
   THEME_PALETTE_PRESETS,
+  createNeutralDiagramConfig,
   normalizeHubSpokeDiagram,
   type HrmsBackdropPattern,
   type HrmsHeroConfig,
@@ -18,7 +19,6 @@ import {
   type HrmsTemplateTheme,
   type HubSpokeDiagramConfig,
 } from "@/lib/hrms-template-schema";
-import ArchitectureBlueprintDiagram from "@/components/layout/ArchitectureBlueprintDiagram";
 import BannerImageEditor from "@/components/admin/BannerImageEditor";
 import { SECTION_RATIOS } from "@/lib/image-ratios";
 import HrmsIconPicker from "./HrmsIconPicker";
@@ -253,27 +253,102 @@ export function DiagramEditor({
   onChange: (next: HubSpokeDiagramConfig) => void;
 }) {
   const diagram = normalizeHubSpokeDiagram(value, fallbackTitle);
-  const [showLiveCard, setShowLiveCard] = useState(true);
-  const [downstreamInput, setDownstreamInput] = useState(
-    diagram.downstreamModules.join(", ")
-  );
+  const [showHubColors, setShowHubColors] = useState(false);
+  const [addingChip, setAddingChip] = useState(false);
+  const [newChipValue, setNewChipValue] = useState("");
+
   const update = (patch: Partial<HubSpokeDiagramConfig>) =>
     onChange({ ...diagram, ...patch });
 
   const diagramType = diagram.diagramType === "workflow" ? "workflow" : "hub-spoke";
   const workflowSteps = diagram.workflowSteps ?? [];
 
+  const updatePillar = (
+    idx: number,
+    patch: Partial<HubSpokeDiagramConfig["pillars"][number]>
+  ) => {
+    update({
+      pillars: diagram.pillars.map((p, i) => (i === idx ? { ...p, ...patch } : p)),
+    });
+  };
+
+  const commitNewChip = () => {
+    const clean = newChipValue.trim();
+    if (clean && diagram.downstreamModules.length < 6) {
+      update({ downstreamModules: [...diagram.downstreamModules, clean] });
+    }
+    setNewChipValue("");
+    setAddingChip(false);
+  };
+
+  const renderPillarCard = (
+    pillar: HubSpokeDiagramConfig["pillars"][number],
+    idx: number
+  ) => (
+    <div
+      key={idx}
+      className="group relative rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 shadow-xs hover:border-blue-300 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15 transition-all"
+    >
+      <button
+        type="button"
+        onClick={() =>
+          updatePillar(idx, {
+            accent: pillar.accent === "amber" ? "blue" : "amber",
+          })
+        }
+        title="Click to switch Blue / Amber icon accent"
+        className="absolute top-2 right-2 opacity-60 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 shadow-xs hover:border-slate-300 transition-opacity cursor-pointer"
+      >
+        <span
+          className={`h-1.5 w-1.5 rounded-full ${
+            pillar.accent === "amber" ? "bg-amber-500" : "bg-blue-600"
+          }`}
+        />
+        {pillar.accent === "amber" ? "Amber" : "Blue"}
+      </button>
+
+      <div className="flex items-start gap-2.5">
+        <HrmsIconPicker
+          iconOnly
+          compact
+          accent={pillar.accent === "amber" ? "amber" : "blue"}
+          value={pillar.icon}
+          onChange={(icon) => updatePillar(idx, { icon })}
+          ariaLabel={`Change icon for card ${idx + 1}`}
+        />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <input
+            type="text"
+            value={pillar.title}
+            onChange={(e) => updatePillar(idx, { title: e.target.value })}
+            placeholder={`Sub-card ${idx + 1} title`}
+            className="w-full pr-12 text-xs font-bold text-[#0F2544] bg-transparent border border-transparent hover:border-slate-300/80 focus:border-blue-500 focus:bg-white rounded px-1 py-0.5 focus:outline-none"
+          />
+          <textarea
+            rows={2}
+            value={pillar.subtitle}
+            onChange={(e) => updatePillar(idx, { subtitle: e.target.value })}
+            placeholder="Short key points..."
+            className="w-full resize-none text-[11px] leading-snug text-slate-600 bg-transparent border border-transparent hover:border-slate-300/80 focus:border-blue-500 focus:bg-white rounded px-1 py-0.5 focus:outline-none"
+          />
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="space-y-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-4">
+    <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/70 dark:bg-slate-900/40 p-4">
+      {/* Compact WYSIWYG Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-            Interactive Diagram Card
+            Interactive Diagram Card (Direct WYSIWYG Edit)
           </p>
-          <p className="text-[11px] text-slate-500">
-            Choose Hub-and-Spoke (central database) or Step-by-Step Workflow (process flow).
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Click any title, subtitle, icon, badge, or sync chip right inside the white card below to edit it live.
           </p>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg bg-white dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
             <button
@@ -299,168 +374,347 @@ export function DiagramEditor({
               Workflow Steps
             </button>
           </div>
+
+          {diagramType === "hub-spoke" && (
+            <button
+              type="button"
+              onClick={() => setShowHubColors((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border cursor-pointer transition-colors ${
+                showHubColors
+                  ? "border-blue-400 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300"
+                  : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200"
+              }`}
+            >
+              <Palette size={13} /> Hub Colors
+            </button>
+          )}
+
           <button
             type="button"
-            onClick={() => setShowLiveCard((v) => !v)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+            onClick={() =>
+              onChange(createNeutralDiagramConfig(fallbackTitle || "HRMS Module"))
+            }
+            title="Reset diagram text to clean module defaults"
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
           >
-            {showLiveCard ? <EyeOff size={13} /> : <Eye size={13} />}
-            {showLiveCard ? "Hide Card Preview" : "Preview Card"}
+            <RotateCcw size={12} /> Reset
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Diagram Card Title (Top Left)
-          </span>
-          <input
-            type="text"
-            value={diagram.headerLabel}
-            onChange={(e) => update({ headerLabel: e.target.value })}
-            placeholder="System Architecture Blueprint"
-            className={INPUT_CLS}
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Top-Right Highlight Badge
-          </span>
-          <input
-            type="text"
-            value={diagram.statusBadge}
-            onChange={(e) => update({ statusBadge: e.target.value })}
-            placeholder="1 Master Record → All Modules"
-            className={INPUT_CLS}
-          />
-        </label>
-      </div>
+      {/* Optional Compact Hub Color Bar */}
+      {diagramType === "hub-spoke" && showHubColors && (
+        <div className="flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5">
+          <div className="w-40">
+            <ColorPickerRow
+              label="Hub Gradient Start"
+              value={diagram.primaryColor || "#0F2544"}
+              onChange={(primaryColor) => update({ primaryColor })}
+            />
+          </div>
+          <div className="w-40">
+            <ColorPickerRow
+              label="Hub Gradient End"
+              value={diagram.secondaryColor || "#163561"}
+              onChange={(secondaryColor) => update({ secondaryColor })}
+            />
+          </div>
+          <div className="w-40">
+            <ColorPickerRow
+              label="Hub Border Gold"
+              value={diagram.accentGoldColor || "#B4975A"}
+              onChange={(accentGoldColor) => update({ accentGoldColor })}
+            />
+          </div>
+        </div>
+      )}
 
-      {diagramType === "hub-spoke" ? (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                Center Box Top Label
-              </span>
-              <input
-                type="text"
-                value={diagram.hubEyebrow}
-                onChange={(e) => update({ hubEyebrow: e.target.value })}
-                placeholder="SINGLE SOURCE OF TRUTH"
-                className={INPUT_CLS}
+      {/* WYSIWYG Public Card Surface */}
+      <div className="mx-auto max-w-[580px] rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-xl shadow-slate-900/5 text-slate-900">
+        {/* Card Header Bar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-600" />
+            <input
+              type="text"
+              value={diagram.headerLabel}
+              onChange={(e) => update({ headerLabel: e.target.value })}
+              placeholder="SYSTEM ARCHITECTURE BLUEPRINT"
+              aria-label="Diagram top-left title"
+              className="w-full min-w-[140px] text-[11px] font-bold uppercase tracking-[0.13em] text-slate-600 bg-transparent border border-transparent hover:border-slate-300/80 focus:border-blue-500 focus:bg-blue-50/40 rounded px-1.5 py-0.5 focus:outline-none"
+            />
+          </div>
+
+          <div className="inline-flex items-center rounded-md border border-amber-200/90 bg-amber-50 px-2 py-0.5 focus-within:ring-2 focus-within:ring-amber-400/40">
+            <input
+              type="text"
+              value={diagram.statusBadge}
+              onChange={(e) => update({ statusBadge: e.target.value })}
+              placeholder="1 Master Record -> All Modules"
+              aria-label="Diagram top-right badge"
+              style={{
+                width: `${Math.min(30, Math.max(14, (diagram.statusBadge || "").length + 2))}ch`,
+              }}
+              className="text-[11px] font-semibold text-amber-800 bg-transparent text-center focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Diagram Body */}
+        {diagramType === "hub-spoke" ? (
+          <div className="relative py-1">
+            {/* Subtle Dashed Spokes Behind Cards */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 400 260"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+            >
+              <line
+                x1="100"
+                y1="52"
+                x2="200"
+                y2="130"
+                stroke="#CBD5E1"
+                strokeWidth="1.75"
+                strokeDasharray="5 5"
               />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                Center Box Title
-              </span>
+              <line
+                x1="300"
+                y1="52"
+                x2="200"
+                y2="130"
+                stroke="#CBD5E1"
+                strokeWidth="1.75"
+                strokeDasharray="5 5"
+              />
+              <line
+                x1="100"
+                y1="208"
+                x2="200"
+                y2="130"
+                stroke="#CBD5E1"
+                strokeWidth="1.75"
+                strokeDasharray="5 5"
+              />
+              <line
+                x1="300"
+                y1="208"
+                x2="200"
+                y2="130"
+                stroke="#CBD5E1"
+                strokeWidth="1.75"
+                strokeDasharray="5 5"
+              />
+              <line
+                x1="200"
+                y1="154"
+                x2="200"
+                y2="252"
+                stroke="#2563EB"
+                strokeWidth="2"
+              />
+              <circle cx="200" cy="242" r="3.5" fill="#2563EB" />
+            </svg>
+
+            {/* Top 2 Sub-Cards */}
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {renderPillarCard(diagram.pillars[0], 0)}
+              {renderPillarCard(diagram.pillars[1], 1)}
+            </div>
+
+            {/* Central Navy Hub */}
+            <div
+              style={{
+                backgroundImage: `linear-gradient(135deg, ${
+                  diagram.primaryColor || "#0F2544"
+                } 0%, ${diagram.secondaryColor || "#163561"} 100%)`,
+                border: `1.5px solid ${diagram.accentGoldColor || "#B4975A"}`,
+              }}
+              className="relative z-20 mx-auto my-3.5 max-w-[336px] rounded-2xl px-6 py-4 text-center shadow-[0_14px_30px_rgba(15,37,68,0.24)] transition-all"
+            >
+              <div className="flex items-center justify-center gap-1.5">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" />
+                <input
+                  type="text"
+                  value={diagram.hubEyebrow}
+                  onChange={(e) => update({ hubEyebrow: e.target.value })}
+                  placeholder="SINGLE SOURCE OF TRUTH"
+                  aria-label="Center hub eyebrow"
+                  style={{
+                    width: `${Math.min(32, Math.max(14, (diagram.hubEyebrow || "").length + 2))}ch`,
+                  }}
+                  className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300 bg-transparent text-center border border-transparent hover:border-white/25 focus:border-amber-300 rounded px-1 py-0.5 focus:outline-none"
+                />
+              </div>
+
               <input
                 type="text"
                 value={diagram.hubTitle}
                 onChange={(e) => update({ hubTitle: e.target.value })}
-                placeholder="Personnel Hub"
-                className={INPUT_CLS}
+                placeholder="Module Hub"
+                aria-label="Center hub title"
+                className="mt-0.5 w-full text-center text-base sm:text-lg font-extrabold text-white bg-transparent border border-transparent hover:border-white/25 focus:border-amber-300 rounded px-1.5 py-0.5 focus:outline-none"
               />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                Center Box Subtitle (Optional)
-              </span>
+
               <input
                 type="text"
-                value={diagram.hubSubtitle}
+                value={diagram.hubSubtitle || ""}
                 onChange={(e) => update({ hubSubtitle: e.target.value })}
-                placeholder="Unified Employee Record & Audit Trail"
-                className={INPUT_CLS}
+                placeholder="+ Add optional subtitle"
+                aria-label="Center hub subtitle"
+                className="mt-0.5 w-full text-center text-[11px] text-slate-300 placeholder:text-slate-400/60 bg-transparent border border-transparent hover:border-white/25 focus:border-amber-300 rounded px-1.5 py-0.5 focus:outline-none"
               />
-            </label>
-          </div>
+            </div>
 
-          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-              4 Surrounding Sub-Cards
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {diagram.pillars.map((pillar, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
-                    <span>Sub-Card {idx + 1}</span>
-                    <div className="flex items-center gap-1.5">
-                      <HrmsIconPicker
-                        compact
-                        value={pillar.icon}
-                        onChange={(icon) =>
-                          update({
-                            pillars: diagram.pillars.map((p, i) =>
-                              i === idx ? { ...p, icon } : p
-                            ),
-                          })
-                        }
-                        ariaLabel={`Pick icon for sub-card ${idx + 1}`}
-                      />
-                      <select
-                        value={pillar.accent || "blue"}
-                        onChange={(e) =>
-                          update({
-                            pillars: diagram.pillars.map((p, i) =>
-                              i === idx
-                                ? {
-                                    ...p,
-                                    accent: e.target.value as "blue" | "amber",
-                                  }
-                                : p
-                            ),
-                          })
-                        }
-                        className="px-1.5 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200"
-                      >
-                        <option value="blue">Blue Icon</option>
-                        <option value="amber">Amber Icon</option>
-                      </select>
-                    </div>
-                  </div>
-                  <input
-                    type="text"
-                    value={pillar.title}
-                    onChange={(e) =>
-                      update({
-                        pillars: diagram.pillars.map((p, i) =>
-                          i === idx ? { ...p, title: e.target.value } : p
-                        ),
-                      })
-                    }
-                    placeholder="Sub-card title"
-                    className={INPUT_CLS}
-                  />
-                  <input
-                    type="text"
-                    value={pillar.subtitle}
-                    onChange={(e) =>
-                      update({
-                        pillars: diagram.pillars.map((p, i) =>
-                          i === idx ? { ...p, subtitle: e.target.value } : p
-                        ),
-                      })
-                    }
-                    placeholder="Short tags e.g. MyKad, EPF, SOCSO, EIS"
-                    className={INPUT_CLS}
-                  />
-                </div>
-              ))}
+            {/* Bottom 2 Sub-Cards */}
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {renderPillarCard(diagram.pillars[2], 2)}
+              {renderPillarCard(diagram.pillars[3], 3)}
             </div>
           </div>
-        </>
-      ) : (
-        <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Workflow Steps ({workflowSteps.length})
-            </span>
+        ) : (
+          /* Workflow Steps WYSIWYG Mode */
+          <div className="space-y-2.5 py-1">
+            {workflowSteps.map((step, idx) => (
+              <div key={idx} className="space-y-2">
+                <div className="group rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 shadow-xs hover:border-blue-300 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15 transition-all">
+                  <div className="flex flex-wrap items-start gap-2.5">
+                    <HrmsIconPicker
+                      iconOnly
+                      compact
+                      accent={step.accent === "amber" ? "amber" : "blue"}
+                      value={step.icon}
+                      onChange={(icon) =>
+                        update({
+                          workflowSteps: workflowSteps.map((s, i) =>
+                            i === idx ? { ...s, icon } : s
+                          ),
+                        })
+                      }
+                      ariaLabel={`Change icon for step ${idx + 1}`}
+                    />
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <input
+                        type="text"
+                        value={step.title}
+                        onChange={(e) =>
+                          update({
+                            workflowSteps: workflowSteps.map((s, i) =>
+                              i === idx ? { ...s, title: e.target.value } : s
+                            ),
+                          })
+                        }
+                        placeholder={`Step ${idx + 1} title`}
+                        className="w-full text-xs font-bold text-[#0F2544] bg-transparent border border-transparent hover:border-slate-300/80 focus:border-blue-500 focus:bg-white rounded px-1 py-0.5 focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={step.subtitle}
+                        onChange={(e) =>
+                          update({
+                            workflowSteps: workflowSteps.map((s, i) =>
+                              i === idx ? { ...s, subtitle: e.target.value } : s
+                            ),
+                          })
+                        }
+                        placeholder="Short step description..."
+                        className="w-full text-[11px] text-slate-600 bg-transparent border border-transparent hover:border-slate-300/80 focus:border-blue-500 focus:bg-white rounded px-1 py-0.5 focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <input
+                        type="text"
+                        value={step.badge || ""}
+                        onChange={(e) =>
+                          update({
+                            workflowSteps: workflowSteps.map((s, i) =>
+                              i === idx ? { ...s, badge: e.target.value } : s
+                            ),
+                          })
+                        }
+                        placeholder="Badge"
+                        className="w-24 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-center text-[10px] font-semibold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update({
+                            workflowSteps: workflowSteps.map((s, i) =>
+                              i === idx
+                                ? {
+                                    ...s,
+                                    accent: s.accent === "amber" ? "blue" : "amber",
+                                  }
+                                : s
+                            ),
+                          })
+                        }
+                        title="Switch Blue / Amber icon accent"
+                        className="p-1 rounded border border-slate-200 bg-white text-slate-500 hover:border-slate-300 cursor-pointer"
+                      >
+                        <span
+                          className={`block h-2 w-2 rounded-full ${
+                            step.accent === "amber" ? "bg-amber-500" : "bg-blue-600"
+                          }`}
+                        />
+                      </button>
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...workflowSteps];
+                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                            update({ workflowSteps: next });
+                          }}
+                          title="Move step up"
+                          className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          <ArrowUp size={12} />
+                        </button>
+                      )}
+                      {idx < workflowSteps.length - 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...workflowSteps];
+                            [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                            update({ workflowSteps: next });
+                          }}
+                          title="Move step down"
+                          className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                        >
+                          <ArrowDown size={12} />
+                        </button>
+                      )}
+                      {workflowSteps.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            update({
+                              workflowSteps: workflowSteps.filter(
+                                (_, i) => i !== idx
+                              ),
+                            })
+                          }
+                          title="Remove step"
+                          className="p-1 text-red-400 hover:text-red-600 cursor-pointer"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                {idx < workflowSteps.length - 1 && (
+                  <div className="flex justify-center">
+                    <span className="h-3 w-0.5 rounded-full bg-blue-300" />
+                  </div>
+                )}
+              </div>
+            ))}
+
             {workflowSteps.length < 5 && (
               <button
                 type="button"
@@ -478,155 +732,111 @@ export function DiagramEditor({
                     ],
                   })
                 }
-                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+                className="w-full py-2 rounded-xl border border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/40 text-xs font-semibold text-blue-600 inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
               >
-                <Plus size={13} /> Add Step
+                <Plus size={13} /> Add Workflow Step
               </button>
             )}
           </div>
-          <div className="space-y-2.5">
-            {workflowSteps.map((step, idx) => (
-              <div
+        )}
+
+        {/* Bottom Downstream Sync Bar */}
+        <div className="mt-4 border-t border-slate-100 pt-3.5">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <input
+              type="text"
+              value={diagram.downstreamLabel}
+              onChange={(e) => update({ downstreamLabel: e.target.value })}
+              placeholder="REAL-TIME DOWNSTREAM SYNC"
+              aria-label="Bottom sync heading"
+              className="flex-1 min-w-[160px] text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 bg-transparent border border-transparent hover:border-slate-300/80 focus:border-blue-500 rounded px-1 py-0.5 focus:outline-none"
+            />
+            <input
+              type="text"
+              value={diagram.syncHighlight || ""}
+              onChange={(e) => update({ syncHighlight: e.target.value })}
+              placeholder="Zero Re-Keying"
+              aria-label="Bottom-right sync callout"
+              style={{
+                width: `${Math.min(24, Math.max(11, (diagram.syncHighlight || "").length + 2))}ch`,
+              }}
+              className="text-[11px] font-semibold text-blue-600 text-right bg-transparent border border-transparent hover:border-blue-300 focus:border-blue-500 rounded px-1 py-0.5 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {diagram.downstreamModules.map((mod, idx) => (
+              <span
                 key={idx}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2"
+                className="inline-flex items-center gap-1 rounded-md border border-blue-100 bg-blue-50/80 pl-2 pr-1 py-1 text-[11px] font-semibold text-[#0F2544] focus-within:ring-2 focus-within:ring-blue-400/40"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold text-slate-400">
-                    Step {idx + 1}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <HrmsIconPicker
-                      compact
-                      value={step.icon}
-                      onChange={(icon) =>
-                        update({
-                          workflowSteps: workflowSteps.map((s, i) =>
-                            i === idx ? { ...s, icon } : s
-                          ),
-                        })
-                      }
-                      ariaLabel={`Pick icon for step ${idx + 1}`}
-                    />
-                    <input
-                      type="text"
-                      value={step.badge || ""}
-                      onChange={(e) =>
-                        update({
-                          workflowSteps: workflowSteps.map((s, i) =>
-                            i === idx ? { ...s, badge: e.target.value } : s
-                          ),
-                        })
-                      }
-                      placeholder="Badge (e.g. Automated)"
-                      className="w-28 px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
-                    />
-                    {workflowSteps.length > 2 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          update({
-                            workflowSteps: workflowSteps.filter(
-                              (_, i) => i !== idx
-                            ),
-                          })
-                        }
-                        className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
-                        aria-label={`Remove step ${idx + 1}`}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={step.title}
-                    onChange={(e) =>
+                <input
+                  type="text"
+                  value={mod}
+                  aria-label={`Connected module ${idx + 1}`}
+                  onChange={(e) =>
+                    update({
+                      downstreamModules: diagram.downstreamModules.map((m, i) =>
+                        i === idx ? e.target.value : m
+                      ),
+                    })
+                  }
+                  style={{ width: `${Math.max(4, mod.length + 1)}ch` }}
+                  className="bg-transparent focus:outline-none"
+                />
+                {diagram.downstreamModules.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
                       update({
-                        workflowSteps: workflowSteps.map((s, i) =>
-                          i === idx ? { ...s, title: e.target.value } : s
+                        downstreamModules: diagram.downstreamModules.filter(
+                          (_, i) => i !== idx
                         ),
                       })
                     }
-                    placeholder="Step title"
-                    className={INPUT_CLS}
-                  />
-                  <input
-                    type="text"
-                    value={step.subtitle}
-                    onChange={(e) =>
-                      update({
-                        workflowSteps: workflowSteps.map((s, i) =>
-                          i === idx ? { ...s, subtitle: e.target.value } : s
-                        ),
-                      })
-                    }
-                    placeholder="Short step description"
-                    className={INPUT_CLS}
-                  />
-                </div>
-              </div>
+                    title={`Remove ${mod}`}
+                    className="p-0.5 text-slate-400 hover:text-red-500 rounded cursor-pointer"
+                  >
+                    <X size={11} />
+                  </button>
+                )}
+              </span>
             ))}
+
+            {diagram.downstreamModules.length < 6 &&
+              (addingChip ? (
+                <span className="inline-flex items-center gap-1 rounded-md border border-blue-300 bg-white px-2 py-0.5">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={newChipValue}
+                    onChange={(e) => setNewChipValue(e.target.value)}
+                    onBlur={commitNewChip}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitNewChip();
+                      } else if (e.key === "Escape") {
+                        setAddingChip(false);
+                        setNewChipValue("");
+                      }
+                    }}
+                    placeholder="Module..."
+                    className="w-20 text-[11px] font-medium text-slate-800 focus:outline-none"
+                  />
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAddingChip(true)}
+                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:border-blue-400 hover:text-blue-600 cursor-pointer transition-colors"
+                >
+                  <Plus size={11} /> Add module
+                </button>
+              ))}
           </div>
         </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Bottom Sync Heading
-          </span>
-          <input
-            type="text"
-            value={diagram.downstreamLabel}
-            onChange={(e) => update({ downstreamLabel: e.target.value })}
-            placeholder="Real-Time Downstream Sync"
-            className={INPUT_CLS}
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Bottom-Right Callout
-          </span>
-          <input
-            type="text"
-            value={diagram.syncHighlight || ""}
-            onChange={(e) => update({ syncHighlight: e.target.value })}
-            placeholder="Zero Re-Keying"
-            className={INPUT_CLS}
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-            Connected Modules (comma-separated)
-          </span>
-          <input
-            type="text"
-            value={downstreamInput}
-            onChange={(e) => {
-              setDownstreamInput(e.target.value);
-              const parsed = e.target.value
-                .split(",")
-                .map((s) => s.trim())
-                .filter(Boolean)
-                .slice(0, 6);
-              if (parsed.length > 0) update({ downstreamModules: parsed });
-            }}
-            placeholder="Payroll, Leave, Time, Claims, Performance"
-            className={INPUT_CLS}
-          />
-        </label>
       </div>
-
-      {showLiveCard && (
-        <div className="pt-2 max-w-lg mx-auto">
-          <ArchitectureBlueprintDiagram
-            config={diagram}
-            fallbackTitle={fallbackTitle}
-          />
-        </div>
-      )}
     </div>
   );
 }

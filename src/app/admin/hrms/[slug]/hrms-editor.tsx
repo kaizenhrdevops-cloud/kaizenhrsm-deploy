@@ -30,6 +30,7 @@ import {
   ENTERPRISE_BLUEPRINT_THEME,
   convertLegacyFeaturesToBlueprint,
   convertStructuredToFreeformDoc,
+  createBlankFreeformDoc,
   isLegacyModuleLayout,
   normalizeHeroConfig,
   normalizeSectionConfig,
@@ -258,6 +259,7 @@ export default function HrmsEditor({
   const [isDiscardingDraft, setIsDiscardingDraft] = useState(false);
 
   const [showApplyStarterConfirm, setShowApplyStarterConfirm] = useState(false);
+  const [freeformResetKey, setFreeformResetKey] = useState(0);
   const [showReseedFreeformConfirm, setShowReseedFreeformConfirm] =
     useState(false);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
@@ -461,21 +463,25 @@ export default function HrmsEditor({
 
   const handleSwitchMode = (mode: HrmsEditorMode) => {
     if (mode === "freeform") {
+      const hasStructuredContent = sections.length > 0 || Boolean(moduleData.tagline?.trim());
       const nextDoc: FreeformDocument =
         moduleData.freeform_doc ||
-        convertStructuredToFreeformDoc({
-          name: moduleData.name,
-          tagline: moduleData.tagline,
-          image_src: moduleData.image_src,
-          outro_text: moduleData.outro_text,
-          hero_config: moduleData.hero_config,
-          sections,
-        });
+        (hasStructuredContent
+          ? convertStructuredToFreeformDoc({
+              name: moduleData.name,
+              tagline: moduleData.tagline,
+              image_src: moduleData.image_src,
+              outro_text: moduleData.outro_text,
+              hero_config: moduleData.hero_config,
+              sections,
+            })
+          : createBlankFreeformDoc({ name: moduleData.name, starter: "blank" }));
       setModuleData((prev) => ({
         ...prev,
         editor_mode: "freeform",
         freeform_doc: nextDoc,
       }));
+      setFreeformResetKey((k) => k + 1);
       setFreeformTab("canvas");
     } else {
       setField("editor_mode", "structured");
@@ -946,35 +952,67 @@ export default function HrmsEditor({
           {moduleData.editor_mode === "freeform" ? (
             /* Streamlined Freeform Mode */
             <div className="space-y-5">
-              <div className="inline-flex rounded-xl bg-slate-200/75 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => setFreeformTab("canvas")}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer ${
-                    freeformTab === "canvas"
-                      ? "bg-white dark:bg-slate-700 text-purple-700 dark:text-purple-300 shadow-xs"
-                      : "text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  <Wand2 size={14} /> Freeform Visual Canvas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFreeformTab("details")}
-                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer ${
-                    freeformTab === "details"
-                      ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
-                      : "text-slate-600 dark:text-slate-400"
-                  }`}
-                >
-                  Page Details, Menu &amp; SEO
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex rounded-xl bg-slate-200/75 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+                  <button
+                    type="button"
+                    onClick={() => setFreeformTab("canvas")}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer ${
+                      freeformTab === "canvas"
+                        ? "bg-white dark:bg-slate-700 text-purple-700 dark:text-purple-300 shadow-xs"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    <Wand2 size={14} /> Freeform Visual Canvas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFreeformTab("details")}
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer ${
+                      freeformTab === "details"
+                        ? "bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs"
+                        : "text-slate-600 dark:text-slate-400"
+                    }`}
+                  >
+                    Page Details, Menu &amp; SEO
+                  </button>
+                </div>
+
+                {freeformTab === "canvas" &&
+                  templates.some((t) => t.mode === "freeform" && t.freeform_doc) && (
+                    <select
+                      value=""
+                      onChange={(e) => {
+                        const chosen = templates.find((t) => t.id === e.target.value);
+                        if (!chosen?.freeform_doc) return;
+                        setModuleData((prev) => ({
+                          ...prev,
+                          template_id: chosen.id,
+                          freeform_doc: structuredClone(chosen.freeform_doc!),
+                        }));
+                        setFreeformResetKey((k) => k + 1);
+                        toast.success(`Loaded "${chosen.name}" canvas layout.`);
+                      }}
+                      aria-label="Load Freeform Template"
+                      className="px-3 py-1.5 text-xs font-semibold border rounded-lg bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                    >
+                      <option value="">Apply Freeform Template...</option>
+                      {templates
+                        .filter((t) => t.mode === "freeform" && t.freeform_doc)
+                        .map((t) => (
+                          <option key={t.id} value={t.id}>
+                            Load: {t.name}
+                          </option>
+                        ))}
+                    </select>
+                  )}
               </div>
 
               {freeformTab === "canvas" && moduleData.freeform_doc && (
                 <FreeformCanvasWorkspace
                   doc={moduleData.freeform_doc}
                   onChange={(nextDoc) => setField("freeform_doc", nextDoc)}
+                  resetKey={freeformResetKey}
                   tokenCtx={tokenCtx}
                   publicSettings={publicSettings}
                   publicNavItems={publicNavItems}
@@ -1369,13 +1407,32 @@ export default function HrmsEditor({
                   </div>
 
                   {moduleData.editor_mode === "freeform" && (
-                    <button
-                      type="button"
-                      onClick={() => setShowReseedFreeformConfirm(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer"
-                    >
-                      <RefreshCw size={12} /> Re-generate Canvas from Structured Content
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowReseedFreeformConfirm(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      >
+                        <RefreshCw size={12} /> Re-generate Canvas from Structured Content
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setField(
+                            "freeform_doc",
+                            createBlankFreeformDoc({
+                              name: moduleData.name,
+                              starter: "blank",
+                            })
+                          );
+                          setFreeformResetKey((k) => k + 1);
+                          toast.success("Reset to a clean blank canvas.");
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      >
+                        <RotateCcw size={12} /> Reset to Blank Canvas
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
@@ -1428,6 +1485,7 @@ export default function HrmsEditor({
               sections,
             })
           );
+          setFreeformResetKey((k) => k + 1);
           setShowReseedFreeformConfirm(false);
           toast.success(
             "Freeform canvas regenerated from structured content."

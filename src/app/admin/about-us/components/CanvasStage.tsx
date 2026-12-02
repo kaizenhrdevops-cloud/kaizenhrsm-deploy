@@ -684,6 +684,24 @@ export default function CanvasStage({
                   )
                 )}
 
+                {/* Editor-only Empty Section Onboarding Guide (never rendered publicly) */}
+                {visibleElements.length === 0 && (
+                  <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+                    <div className="max-w-md rounded-2xl border border-dashed border-slate-400/70 bg-white/92 px-6 py-4 text-center shadow-sm backdrop-blur-xs">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        {section.elements.length === 0
+                          ? `Empty Section · ${section.name}`
+                          : `Hidden on ${breakpoint}`}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                        {section.elements.length === 0
+                          ? "Click Heading, Paragraph, Capability Card, Image, or a Section Block in the left panel to add content here."
+                          : "All elements in this section are currently hidden for this viewport. Open Layers on the left to toggle visibility."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Freeform Elements */}
                 {visibleElements.map((el) => {
                   const frame = el[breakpoint];
