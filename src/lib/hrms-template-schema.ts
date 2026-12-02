@@ -76,7 +76,52 @@ export type WorkflowStepItem = {
   accent?: "blue" | "amber";
 };
 
-export type HrmsDiagramType = "hub-spoke" | "workflow";
+export type HrmsDiagramType = "hub-spoke" | "workflow" | "canvas";
+
+export type DiagramNodeKind = "card" | "hub" | "pill" | "text";
+export type DiagramConnectorStyle = "solid" | "dashed" | "dotted";
+export type DiagramArrowHead = "end" | "both" | "start" | "none";
+export type DiagramConnectorRoute = "straight" | "curved" | "orthogonal";
+export type DiagramAnchorSide = "top" | "right" | "bottom" | "left" | "auto";
+
+export type DiagramNode = {
+  id: string;
+  kind: DiagramNodeKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  title: string;
+  subtitle?: string;
+  badge?: string;
+  icon?: string;
+  points?: string[];
+  bgColor: string;
+  borderColor: string;
+  textColor: string;
+  subtitleColor?: string;
+  iconBgColor?: string;
+  iconColor?: string;
+  borderRadius?: number;
+};
+
+export type DiagramConnector = {
+  id: string;
+  fromNodeId?: string;
+  toNodeId?: string;
+  fromSide?: DiagramAnchorSide;
+  toSide?: DiagramAnchorSide;
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+  label?: string;
+  color: string;
+  strokeWidth: number;
+  lineStyle: DiagramConnectorStyle;
+  routeStyle: DiagramConnectorRoute;
+  arrowHead: DiagramArrowHead;
+};
 
 export type HubSpokeDiagramConfig = {
   diagramType?: HrmsDiagramType;
@@ -96,6 +141,14 @@ export type HubSpokeDiagramConfig = {
   primaryColor: string;
   secondaryColor: string;
   accentGoldColor: string;
+  /** Real interactive WYSIWYG diagram canvas state */
+  canvasHeight?: number;
+  canvasBgColor?: string;
+  showHeader?: boolean;
+  showFooter?: boolean;
+  showDotGrid?: boolean;
+  canvasNodes?: DiagramNode[];
+  canvasConnectors?: DiagramConnector[];
 };
 
 export type HrmsHeroConfig = {
@@ -656,6 +709,392 @@ export function normalizeTemplateTheme(
   };
 }
 
+export const DIAGRAM_CANVAS_WIDTH = 560;
+export const DIAGRAM_DEFAULT_HEIGHT = 350;
+
+function normalizeDiagramNode(raw: unknown, idx: number): DiagramNode | null {
+  if (!raw || typeof raw !== "object") return null;
+  const n = raw as Partial<DiagramNode>;
+  const kind: DiagramNodeKind =
+    n.kind === "hub" || n.kind === "pill" || n.kind === "text" ? n.kind : "card";
+  const w = Math.max(70, Math.min(DIAGRAM_CANVAS_WIDTH, Number(n.w) || 220));
+  const h = Math.max(28, Math.min(480, Number(n.h) || 84));
+  const x = Math.max(0, Math.min(DIAGRAM_CANVAS_WIDTH - 40, Number(n.x) || 0));
+  const y = Math.max(0, Math.min(720, Number(n.y) || 0));
+  const points = Array.isArray(n.points)
+    ? n.points.filter((p): p is string => typeof p === "string")
+    : undefined;
+
+  return {
+    id: typeof n.id === "string" && n.id.trim() ? n.id.trim() : `dnode-${idx + 1}`,
+    kind,
+    x,
+    y,
+    w,
+    h,
+    title: typeof n.title === "string" ? n.title : `Block ${idx + 1}`,
+    subtitle: typeof n.subtitle === "string" ? n.subtitle : undefined,
+    badge: typeof n.badge === "string" ? n.badge : undefined,
+    icon: typeof n.icon === "string" ? n.icon : undefined,
+    points,
+    bgColor: sanitizeCssColor(n.bgColor, kind === "hub" ? "#0F2544" : "#F8FAFC"),
+    borderColor: sanitizeCssColor(n.borderColor, kind === "hub" ? "#B4975A" : "#E2E8F0"),
+    textColor: sanitizeCssColor(n.textColor, kind === "hub" ? "#FFFFFF" : "#0F2544"),
+    subtitleColor:
+      typeof n.subtitleColor === "string"
+        ? sanitizeCssColor(n.subtitleColor, kind === "hub" ? "#CBD5E1" : "#64748B")
+        : undefined,
+    iconBgColor:
+      typeof n.iconBgColor === "string"
+        ? sanitizeCssColor(n.iconBgColor, "#EFF6FF")
+        : undefined,
+    iconColor:
+      typeof n.iconColor === "string"
+        ? sanitizeCssColor(n.iconColor, "#2563EB")
+        : undefined,
+    borderRadius:
+      typeof n.borderRadius === "number"
+        ? Math.max(0, Math.min(999, n.borderRadius))
+        : kind === "pill"
+          ? 999
+          : 12,
+  };
+}
+
+function normalizeDiagramConnector(raw: unknown, idx: number): DiagramConnector | null {
+  if (!raw || typeof raw !== "object") return null;
+  const c = raw as Partial<DiagramConnector>;
+  const validSides: DiagramAnchorSide[] = ["top", "right", "bottom", "left", "auto"];
+  const lineStyle: DiagramConnectorStyle =
+    c.lineStyle === "dashed" || c.lineStyle === "dotted" ? c.lineStyle : "solid";
+  const routeStyle: DiagramConnectorRoute =
+    c.routeStyle === "curved" || c.routeStyle === "orthogonal" ? c.routeStyle : "straight";
+  const arrowHead: DiagramArrowHead =
+    c.arrowHead === "both" || c.arrowHead === "start" || c.arrowHead === "none"
+      ? c.arrowHead
+      : "end";
+
+  return {
+    id: typeof c.id === "string" && c.id.trim() ? c.id.trim() : `dconn-${idx + 1}`,
+    fromNodeId: typeof c.fromNodeId === "string" ? c.fromNodeId : undefined,
+    toNodeId: typeof c.toNodeId === "string" ? c.toNodeId : undefined,
+    fromSide: validSides.includes(c.fromSide as DiagramAnchorSide) ? c.fromSide : "auto",
+    toSide: validSides.includes(c.toSide as DiagramAnchorSide) ? c.toSide : "auto",
+    x1: typeof c.x1 === "number" ? c.x1 : undefined,
+    y1: typeof c.y1 === "number" ? c.y1 : undefined,
+    x2: typeof c.x2 === "number" ? c.x2 : undefined,
+    y2: typeof c.y2 === "number" ? c.y2 : undefined,
+    label: typeof c.label === "string" ? c.label : undefined,
+    color: sanitizeCssColor(c.color, "#2563EB"),
+    strokeWidth:
+      typeof c.strokeWidth === "number" ? Math.max(1, Math.min(6, c.strokeWidth)) : 2,
+    lineStyle,
+    routeStyle,
+    arrowHead,
+  };
+}
+
+/**
+ * Converts Hub-and-Spoke or Workflow config into a real editable WYSIWYG
+ * diagram canvas state (nodes + points + connectors), or creates a Blank Canvas.
+ */
+export function convertPresetToDiagramCanvas(
+  config: HubSpokeDiagramConfig,
+  presetOverride?: "hub-spoke" | "workflow" | "blank"
+): {
+  canvasHeight: number;
+  canvasBgColor: string;
+  showHeader: boolean;
+  showFooter: boolean;
+  showDotGrid: boolean;
+  canvasNodes: DiagramNode[];
+  canvasConnectors: DiagramConnector[];
+} {
+  const mode =
+    presetOverride || (config.diagramType === "workflow" ? "workflow" : "hub-spoke");
+
+  if (mode === "blank") {
+    return {
+      canvasHeight: 360,
+      canvasBgColor: "#FFFFFF",
+      showHeader: true,
+      showFooter: false,
+      showDotGrid: true,
+      canvasNodes: [],
+      canvasConnectors: [],
+    };
+  }
+
+  if (mode === "workflow") {
+    const steps = (config.workflowSteps || DEFAULT_HUB_SPOKE_DIAGRAM.workflowSteps || []).slice(0, 5);
+    const nodes: DiagramNode[] = steps.map((st, idx) => {
+      const isAmber = st.accent === "amber";
+      return {
+        id: `wf-node-${idx + 1}`,
+        kind: "card",
+        x: 42,
+        y: 16 + idx * 114,
+        w: 476,
+        h: 82,
+        title: st.title,
+        subtitle: st.subtitle,
+        badge: st.badge || undefined,
+        icon: st.icon || "CheckSquare",
+        points: [],
+        bgColor: "#F8FAFC",
+        borderColor: "#E2E8F0",
+        textColor: config.primaryColor || "#0F2544",
+        subtitleColor: "#64748B",
+        iconBgColor: isAmber ? "#FFFBEB" : "#EFF6FF",
+        iconColor: isAmber ? "#D97706" : "#2563EB",
+        borderRadius: 12,
+      };
+    });
+
+    const connectors: DiagramConnector[] = nodes.slice(0, -1).map((node, idx) => ({
+      id: `wf-conn-${idx + 1}`,
+      fromNodeId: node.id,
+      toNodeId: nodes[idx + 1].id,
+      fromSide: "bottom",
+      toSide: "top",
+      color: "#2563EB",
+      strokeWidth: 2,
+      lineStyle: "solid",
+      routeStyle: "straight",
+      arrowHead: "end",
+    }));
+
+    return {
+      canvasHeight: Math.max(350, steps.length * 114 + 14),
+      canvasBgColor: "#FFFFFF",
+      showHeader: true,
+      showFooter: true,
+      showDotGrid: false,
+      canvasNodes: nodes,
+      canvasConnectors: connectors,
+    };
+  }
+
+  const pillars = (config.pillars || DEFAULT_HUB_SPOKE_DIAGRAM.pillars).slice(0, 4);
+  const topCoords = [
+    { x: 10, y: 12 },
+    { x: 292, y: 12 },
+    { x: 10, y: 228 },
+    { x: 292, y: 228 },
+  ];
+
+  const pillarNodes: DiagramNode[] = pillars.map((p, idx) => {
+    const isAmber = p.accent === "amber";
+    return {
+      id: `hs-pillar-${idx + 1}`,
+      kind: "card",
+      x: topCoords[idx].x,
+      y: topCoords[idx].y,
+      w: 258,
+      h: 90,
+      title: p.title,
+      subtitle: p.subtitle,
+      icon: p.icon || ["Contact", "Briefcase", "Clock", "Gift"][idx % 4],
+      points: [],
+      bgColor: "#F8FAFC",
+      borderColor: "#E2E8F0",
+      textColor: config.primaryColor || "#0F2544",
+      subtitleColor: "#64748B",
+      iconBgColor: isAmber ? "#FFFBEB" : "#EFF6FF",
+      iconColor: isAmber ? "#D97706" : "#2563EB",
+      borderRadius: 12,
+    };
+  });
+
+  const hubNode: DiagramNode = {
+    id: "hs-hub",
+    kind: "hub",
+    x: 112,
+    y: 122,
+    w: 336,
+    h: 84,
+    badge: config.hubEyebrow || "SINGLE SOURCE OF TRUTH",
+    title: config.hubTitle || "Personnel Hub",
+    subtitle: config.hubSubtitle || "",
+    points: [],
+    bgColor: config.primaryColor || "#0F2544",
+    borderColor: config.accentGoldColor || "#B4975A",
+    textColor: "#FFFFFF",
+    subtitleColor: "#DBEAFE",
+    iconColor: "#FCD34D",
+    borderRadius: 16,
+  };
+
+  const connectors: DiagramConnector[] = [
+    {
+      id: "hs-conn-1",
+      fromNodeId: "hs-pillar-1",
+      toNodeId: "hs-hub",
+      fromSide: "bottom",
+      toSide: "top",
+      color: "#CBD5E1",
+      strokeWidth: 1.75,
+      lineStyle: "dashed",
+      routeStyle: "straight",
+      arrowHead: "none",
+    },
+    {
+      id: "hs-conn-2",
+      fromNodeId: "hs-pillar-2",
+      toNodeId: "hs-hub",
+      fromSide: "bottom",
+      toSide: "top",
+      color: "#CBD5E1",
+      strokeWidth: 1.75,
+      lineStyle: "dashed",
+      routeStyle: "straight",
+      arrowHead: "none",
+    },
+    {
+      id: "hs-conn-3",
+      fromNodeId: "hs-pillar-3",
+      toNodeId: "hs-hub",
+      fromSide: "top",
+      toSide: "bottom",
+      color: "#CBD5E1",
+      strokeWidth: 1.75,
+      lineStyle: "dashed",
+      routeStyle: "straight",
+      arrowHead: "none",
+    },
+    {
+      id: "hs-conn-4",
+      fromNodeId: "hs-pillar-4",
+      toNodeId: "hs-hub",
+      fromSide: "top",
+      toSide: "bottom",
+      color: "#CBD5E1",
+      strokeWidth: 1.75,
+      lineStyle: "dashed",
+      routeStyle: "straight",
+      arrowHead: "none",
+    },
+    {
+      id: "hs-conn-sync",
+      fromNodeId: "hs-hub",
+      fromSide: "bottom",
+      x2: 280,
+      y2: 330,
+      color: "#2563EB",
+      strokeWidth: 2,
+      lineStyle: "solid",
+      routeStyle: "straight",
+      arrowHead: "end",
+    },
+  ];
+
+  return {
+    canvasHeight: 336,
+    canvasBgColor: "#FFFFFF",
+    showHeader: true,
+    showFooter: true,
+    showDotGrid: false,
+    canvasNodes: [...pillarNodes, hubNode],
+    canvasConnectors: connectors,
+  };
+}
+
+function getAnchorForNode(
+  node: DiagramNode,
+  side: DiagramAnchorSide,
+  otherCenter: { x: number; y: number }
+): { x: number; y: number; dx: number; dy: number } {
+  const cx = node.x + node.w / 2;
+  const cy = node.y + node.h / 2;
+  let resolvedSide = side;
+  if (resolvedSide === "auto") {
+    const vx = otherCenter.x - cx;
+    const vy = otherCenter.y - cy;
+    if (Math.abs(vx) > Math.abs(vy)) {
+      resolvedSide = vx >= 0 ? "right" : "left";
+    } else {
+      resolvedSide = vy >= 0 ? "bottom" : "top";
+    }
+  }
+  switch (resolvedSide) {
+    case "top":
+      return { x: cx, y: node.y, dx: 0, dy: -1 };
+    case "right":
+      return { x: node.x + node.w, y: cy, dx: 1, dy: 0 };
+    case "left":
+      return { x: node.x, y: cy, dx: -1, dy: 0 };
+    case "bottom":
+    default:
+      return { x: cx, y: node.y + node.h, dx: 0, dy: 1 };
+  }
+}
+
+/**
+ * Shared SVG endpoint & curve resolver used identically by the admin WYSIWYG
+ * Diagram Canvas Editor and the public ArchitectureBlueprintDiagram component.
+ */
+export function resolveDiagramConnectorGeometry(
+  conn: DiagramConnector,
+  nodes: DiagramNode[]
+): {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  mx: number;
+  my: number;
+  pathD: string;
+} {
+  const fromNode = conn.fromNodeId
+    ? nodes.find((n) => n.id === conn.fromNodeId)
+    : undefined;
+  const toNode = conn.toNodeId
+    ? nodes.find((n) => n.id === conn.toNodeId)
+    : undefined;
+
+  const fallbackFrom = { x: conn.x1 ?? 120, y: conn.y1 ?? 160 };
+  const fallbackTo = { x: conn.x2 ?? 280, y: conn.y2 ?? 160 };
+
+  const toCenter = toNode
+    ? { x: toNode.x + toNode.w / 2, y: toNode.y + toNode.h / 2 }
+    : fallbackTo;
+  const fromCenter = fromNode
+    ? { x: fromNode.x + fromNode.w / 2, y: fromNode.y + fromNode.h / 2 }
+    : fallbackFrom;
+
+  const start = fromNode
+    ? getAnchorForNode(fromNode, conn.fromSide || "auto", toCenter)
+    : { x: fallbackFrom.x, y: fallbackFrom.y, dx: 0, dy: 1 };
+  const end = toNode
+    ? getAnchorForNode(toNode, conn.toSide || "auto", fromCenter)
+    : { x: fallbackTo.x, y: fallbackTo.y, dx: 0, dy: -1 };
+
+  const x1 = start.x;
+  const y1 = start.y;
+  const x2 = end.x;
+  const y2 = end.y;
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+
+  let pathD = `M ${x1} ${y1} L ${x2} ${y2}`;
+  if (conn.routeStyle === "curved") {
+    const dist = Math.max(36, Math.hypot(x2 - x1, y2 - y1) * 0.42);
+    const c1x = x1 + start.dx * dist;
+    const c1y = y1 + start.dy * dist;
+    const c2x = x2 + end.dx * dist;
+    const c2y = y2 + end.dy * dist;
+    pathD = `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`;
+  } else if (conn.routeStyle === "orthogonal") {
+    if (Math.abs(start.dx) >= Math.abs(start.dy)) {
+      pathD = `M ${x1} ${y1} L ${mx} ${y1} L ${mx} ${y2} L ${x2} ${y2}`;
+    } else {
+      pathD = `M ${x1} ${y1} L ${x1} ${my} L ${x2} ${my} L ${x2} ${y2}`;
+    }
+  }
+
+  return { x1, y1, x2, y2, mx, my, pathD };
+}
+
 export function normalizeHubSpokeDiagram(
   raw: unknown,
   fallbackTitle?: string
@@ -727,8 +1166,24 @@ export function normalizeHubSpokeDiagram(
           .slice(0, 6)
       : base.downstreamModules;
 
+  const normalizedNodes = Array.isArray(obj.canvasNodes)
+    ? obj.canvasNodes
+        .map((n, i) => normalizeDiagramNode(n, i))
+        .filter((n): n is DiagramNode => n !== null)
+    : undefined;
+  const normalizedConnectors = Array.isArray(obj.canvasConnectors)
+    ? obj.canvasConnectors
+        .map((c, i) => normalizeDiagramConnector(c, i))
+        .filter((c): c is DiagramConnector => c !== null)
+    : undefined;
+
   return {
-    diagramType: obj.diagramType === "workflow" ? "workflow" : "hub-spoke",
+    diagramType:
+      obj.diagramType === "workflow"
+        ? "workflow"
+        : obj.diagramType === "canvas"
+          ? "canvas"
+          : "hub-spoke",
     headerLabel:
       typeof obj.headerLabel === "string" && obj.headerLabel.trim()
         ? obj.headerLabel
@@ -773,6 +1228,19 @@ export function normalizeHubSpokeDiagram(
     primaryColor: sanitizeCssColor(obj.primaryColor, base.primaryColor),
     secondaryColor: sanitizeCssColor(obj.secondaryColor, base.secondaryColor),
     accentGoldColor: sanitizeCssColor(obj.accentGoldColor, base.accentGoldColor),
+    canvasHeight:
+      typeof obj.canvasHeight === "number"
+        ? Math.max(220, Math.min(780, obj.canvasHeight))
+        : undefined,
+    canvasBgColor:
+      typeof obj.canvasBgColor === "string"
+        ? sanitizeCssColor(obj.canvasBgColor, "#FFFFFF")
+        : undefined,
+    showHeader: typeof obj.showHeader === "boolean" ? obj.showHeader : undefined,
+    showFooter: typeof obj.showFooter === "boolean" ? obj.showFooter : undefined,
+    showDotGrid: typeof obj.showDotGrid === "boolean" ? obj.showDotGrid : undefined,
+    canvasNodes: normalizedNodes,
+    canvasConnectors: normalizedConnectors,
   };
 }
 

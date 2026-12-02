@@ -16,10 +16,12 @@ export default function HrmsBlueprintStepCapabilities({
   sections,
   moduleName,
   onChange,
+  onConvertTextRowsToCards,
 }: {
   sections: HrmsStructuredSection[];
   moduleName: string;
   onChange: (next: HrmsStructuredSection[]) => void;
+  onConvertTextRowsToCards?: () => void;
 }) {
   const capIndex = sections.findIndex(
     (s) => s.section_type === "capability_grid"
@@ -101,16 +103,27 @@ export default function HrmsBlueprintStepCapabilities({
                 No 2×2 Capability Grid added yet
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-                Add a 4-card Enterprise Blueprint grid (or use the Upgrade banner above if this page has legacy blocks).
+                Add a 4-card Enterprise Blueprint grid below the hero introduction.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleCreateDefaultCapabilityGrid}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer"
-            >
-              <Plus size={14} /> Add 2×2 Capability Cards
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleCreateDefaultCapabilityGrid}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer"
+              >
+                <Plus size={14} /> Add 2×2 Capability Cards
+              </button>
+              {onConvertTextRowsToCards && (
+                <button
+                  type="button"
+                  onClick={onConvertTextRowsToCards}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  Import Existing Text Rows into Cards
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

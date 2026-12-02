@@ -17,7 +17,6 @@ import {
   RotateCcw,
   Save,
   SlidersHorizontal,
-  Sparkles,
   UploadCloud,
   Wand2,
   X,
@@ -31,7 +30,6 @@ import {
   convertLegacyFeaturesToBlueprint,
   convertStructuredToFreeformDoc,
   createBlankFreeformDoc,
-  isLegacyModuleLayout,
   normalizeHeroConfig,
   normalizeSectionConfig,
   normalizeTemplateTheme,
@@ -402,9 +400,10 @@ export default function HrmsEditor({
     value: HrmsModuleInput[K]
   ) => setModuleData((prev) => ({ ...prev, [key]: value }));
 
-  const showLegacyUpgradeBanner =
+  const hasUnstructuredTextRows =
     moduleData.editor_mode === "structured" &&
-    isLegacyModuleLayout(moduleData.hero_config, sections);
+    !sections.some((s) => s.section_type === "capability_grid") &&
+    sections.some((s) => s.section_type === "feature" && s.media_type === "none");
 
   const handleConvertLegacyToBlueprint = () => {
     const converted = convertLegacyFeaturesToBlueprint({
@@ -918,28 +917,6 @@ export default function HrmsEditor({
         </div>
       )}
 
-      {/* 1-Click Legacy Feature -> Personnel Hub Blueprint Converter */}
-      {showLegacyUpgradeBanner && (
-        <div className="rounded-xl border border-amber-300 dark:border-amber-800/80 bg-amber-50/80 dark:bg-amber-950/30 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <p className="text-sm font-bold text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
-              <Sparkles size={15} className="text-amber-600" />
-              Upgrade Legacy Sections to Enterprise Blueprint Layout
-            </p>
-            <p className="text-xs text-amber-900/80 dark:text-amber-300/80">
-              Automatically converts your existing text blocks into the Personnel Hub layout (Hero Introduction, 2×2 Capability Cards, and Closing Banner) while keeping all your copy.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleConvertLegacyToBlueprint}
-          >
-            <Sparkles size={14} /> Convert to Blueprint Cards
-          </Button>
-        </div>
-      )}
-
       {/* Main Editor + Optional Split Preview */}
       <div
         className={
@@ -1108,6 +1085,9 @@ export default function HrmsEditor({
                     sections={sections}
                     moduleName={moduleData.name}
                     onChange={setSections}
+                    onConvertTextRowsToCards={
+                      hasUnstructuredTextRows ? handleConvertLegacyToBlueprint : undefined
+                    }
                   />
                 )}
 
