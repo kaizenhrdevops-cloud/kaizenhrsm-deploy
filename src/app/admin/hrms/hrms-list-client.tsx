@@ -203,6 +203,12 @@ function SortableModuleRow({
             >
               {isPublished ? "Published" : "Draft"}
             </span>
+
+            {module.has_unpublished_changes && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60">
+                Unpublished Draft
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
@@ -292,6 +298,7 @@ export default function HrmsListClient({
     useState<string>(defaultTemplateId);
 
   const [isCreating, setIsCreating] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
   const [moduleToDelete, setModuleToDelete] =
     useState<HrmsModuleListItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -474,17 +481,20 @@ export default function HrmsListClient({
               Mobile Menu, and Public Footer columns.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              {publishedCount} published
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowPreviewModal(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
             >
               <Eye size={13} /> Preview Mega Menu
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              <PlusCircle size={15} /> New HRMS Module
             </button>
           </div>
         </div>
@@ -503,127 +513,13 @@ export default function HrmsListClient({
                 <Check size={12} /> Public Navbar &amp; Footer Synchronized
               </span>
             )}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {publishedCount} published
+            </span>
             <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-medium">
               {draftCount} draft{draftCount === 1 ? "" : "s"}
             </span>
-          </div>
-        </div>
-      </div>
-
-      {/* CREATE NEW MODULE CARD */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-            Create New HRMS Module
-          </h3>
-        </div>
-
-        <div className="p-5 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              value={newName}
-              onChange={(e) => {
-                const val = e.target.value;
-                setNewName(val);
-                if (!slugTouched) setNewSlug(slugifyName(val));
-              }}
-              placeholder="Display name (e.g. Shift Rostering)"
-              className="px-3.5 py-2 text-sm border rounded-lg border-slate-300 dark:bg-slate-900 dark:border-slate-600 dark:text-white"
-            />
-            <input
-              value={newSlug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setNewSlug(slugifyName(e.target.value));
-              }}
-              placeholder="URL slug (e.g. shift-rostering)"
-              className="px-3.5 py-2 text-sm font-mono border rounded-lg border-slate-300 dark:bg-slate-900 dark:border-slate-600 dark:text-white"
-            />
-          </div>
-
-          {!migrationMissing && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {templates.map((tpl) => {
-                const active = selectedTemplateChoice === tpl.id;
-                return (
-                  <button
-                    key={tpl.id}
-                    type="button"
-                    onClick={() => setSelectedTemplateChoice(tpl.id)}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                      active
-                        ? "border-blue-600 ring-2 ring-blue-500/25 bg-blue-50/50 dark:bg-blue-950/30"
-                        : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-slate-50/50 dark:bg-slate-900/40"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <div className="flex items-center gap-1">
-                        <span
-                          className="h-3 w-3 rounded-full border border-black/10"
-                          style={{ backgroundColor: tpl.theme.headingColor }}
-                        />
-                        <span
-                          className="h-3 w-3 rounded-full border border-black/10"
-                          style={{ backgroundColor: tpl.theme.accentColor }}
-                        />
-                        <span
-                          className="h-3 w-3 rounded-full border border-black/10"
-                          style={{ backgroundColor: tpl.theme.closingBannerBg }}
-                        />
-                      </div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                        {tpl.mode}
-                      </span>
-                    </div>
-                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {tpl.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
-                      {tpl.description || "Reusable HRMS page layout"}
-                    </p>
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => setSelectedTemplateChoice("__blank_freeform__")}
-                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                  selectedTemplateChoice === "__blank_freeform__"
-                    ? "border-purple-600 ring-2 ring-purple-500/25 bg-purple-50/60 dark:bg-purple-950/30"
-                    : "border-dashed border-slate-300 dark:border-slate-600 hover:border-purple-400 bg-slate-50/40 dark:bg-slate-900/30"
-                }`}
-              >
-                <div className="flex items-center gap-1.5 text-purple-600 dark:text-purple-400 mb-1.5">
-                  <Wand2 size={13} />
-                  <span className="text-[10px] font-bold uppercase tracking-wider">
-                    Special Look
-                  </span>
-                </div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white">
-                  Blank Freeform Canvas
-                </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Drag-and-drop WYSIWYG layout unique to this page only.
-                </p>
-              </button>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <Info size={13} className="text-blue-500 shrink-0" />
-              New modules start as Draft (hidden publicly until published).
-            </span>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleCreate}
-              disabled={isCreating || !newSlug.trim() || !newName.trim()}
-              loading={isCreating}
-            >
-              <PlusCircle size={15} /> Create Draft Module
-            </Button>
           </div>
         </div>
       </div>
@@ -737,6 +633,185 @@ export default function HrmsListClient({
           )}
         </div>
       </div>
+
+      {/* Create New HRMS Module Modal */}
+      {showCreateModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+          onClick={() => !isCreating && setShowCreateModal(false)}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-base text-slate-900 dark:text-white">
+                  Create New HRMS Module Page
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  New modules start as Draft (hidden publicly until you publish).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !isCreating && setShowCreateModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    Module Page Title *
+                  </span>
+                  <input
+                    autoFocus
+                    value={newName}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewName(val);
+                      if (!slugTouched) setNewSlug(slugifyName(val));
+                    }}
+                    placeholder="e.g. Shift Rostering"
+                    className="w-full px-3.5 py-2 text-sm border rounded-lg border-slate-300 dark:bg-slate-800 dark:border-slate-600 dark:text-white"
+                  />
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    URL Slug *
+                  </span>
+                  <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden">
+                    <span className="inline-flex items-center px-3 bg-slate-50 dark:bg-slate-800 text-slate-500 text-xs font-mono border-r border-slate-300 dark:border-slate-600">
+                      /hrms/
+                    </span>
+                    <input
+                      value={newSlug}
+                      onChange={(e) => {
+                        setSlugTouched(true);
+                        setNewSlug(slugifyName(e.target.value));
+                      }}
+                      placeholder="shift-rostering"
+                      className="flex-1 px-3 py-2 text-sm font-mono bg-white dark:bg-slate-900 dark:text-white focus:outline-none"
+                    />
+                  </div>
+                </label>
+              </div>
+
+              {!migrationMissing && (
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                    Starting Layout Template
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {templates.map((tpl) => {
+                      const active = selectedTemplateChoice === tpl.id;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => setSelectedTemplateChoice(tpl.id)}
+                          className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                            active
+                              ? "border-blue-600 ring-2 ring-blue-500/25 bg-blue-50/50 dark:bg-blue-950/30"
+                              : "border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-slate-50/50 dark:bg-slate-800/40"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="flex items-center gap-1">
+                              <span
+                                className="h-3 w-3 rounded-full border border-black/10"
+                                style={{ backgroundColor: tpl.theme.headingColor }}
+                              />
+                              <span
+                                className="h-3 w-3 rounded-full border border-black/10"
+                                style={{ backgroundColor: tpl.theme.accentColor }}
+                              />
+                              <span
+                                className="h-3 w-3 rounded-full border border-black/10"
+                                style={{
+                                  backgroundColor: tpl.theme.closingBannerBg,
+                                }}
+                              />
+                            </div>
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                              {tpl.mode === "freeform"
+                                ? "Freeform"
+                                : "Blueprint"}
+                            </span>
+                          </div>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {tpl.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-0.5">
+                            {tpl.description || "Reusable HRMS page layout"}
+                          </p>
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedTemplateChoice("__blank_freeform__")
+                      }
+                      className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                        selectedTemplateChoice === "__blank_freeform__"
+                          ? "border-purple-600 ring-2 ring-purple-500/25 bg-purple-50/60 dark:bg-purple-950/30"
+                          : "border-dashed border-slate-300 dark:border-slate-600 hover:border-purple-400 bg-slate-50/40 dark:bg-slate-800/30"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 text-purple-600 dark:text-purple-400 mb-1.5">
+                        <Wand2 size={13} />
+                        <span className="text-[10px] font-bold uppercase tracking-wider">
+                          Custom Layout
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        Blank Freeform Canvas
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                        Drag-and-drop canvas unique to this page only.
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <Info size={13} className="text-blue-500 shrink-0" />
+                Opens in the 4-step page editor right away.
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setShowCreateModal(false)}
+                  disabled={isCreating}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={handleCreate}
+                  disabled={isCreating || !newSlug.trim() || !newName.trim()}
+                  loading={isCreating}
+                >
+                  <PlusCircle size={15} /> Create Draft Module
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mega Menu Preview Modal */}
       {showPreviewModal && (

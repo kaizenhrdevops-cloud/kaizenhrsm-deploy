@@ -132,7 +132,7 @@ export default function BlogPostLayout({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen">
         <Navbar />
         <div className="flex items-center justify-center min-h-[60vh]">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#008080]"></div>
@@ -144,7 +144,7 @@ export default function BlogPostLayout({
 
   if (!post) {
     return (
-      <div className="min-h-screen flex flex-col bg-white">
+      <div className="min-h-screen flex flex-col">
         <Navbar />
         <div className="flex flex-1 items-center justify-center pt-16 min-h-[700px] md:min-h-[800px]">
           <div className="max-w-4xl mx-auto px-4 text-center">
@@ -172,9 +172,9 @@ export default function BlogPostLayout({
   }
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen">
       <Navbar />
-      <div className="relative bg-slate-50 mt-16">
+      <div className="relative bg-slate-50/70 backdrop-blur-[1px] border-b border-slate-200/60 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-5 gap-12 items-center py-12">
             <div className="md:col-span-2 p-6 md:p-0 flex flex-col justify-center">

@@ -5,6 +5,7 @@ import { getPublicNavItems } from "@/lib/nav-items";
 import { DEFAULT_NAV_ITEMS } from "@/data/navbar-defaults";
 import { SettingsProvider } from "@/components/layout/SettingsProvider";
 import { NavProvider } from "@/components/layout/NavProvider";
+import PublicDotBackdrop from "@/components/layout/PublicDotBackdrop";
 
 // Re-check the DB-backed maintenance flag at most once a minute.
 // (Middleware only checks the MAINTENANCE_MODE env var so it stays
@@ -55,7 +56,9 @@ export default async function PublicLayout({
 
   return (
     <SettingsProvider value={settings}>
-      <NavProvider value={navItems}>{children}</NavProvider>
+      <NavProvider value={navItems}>
+        <PublicDotBackdrop>{children}</PublicDotBackdrop>
+      </NavProvider>
     </SettingsProvider>
   );
 }

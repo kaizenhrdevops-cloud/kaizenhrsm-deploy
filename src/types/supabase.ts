@@ -256,13 +256,16 @@ export type Database = {
           card_image_src: string
           created_at: string | null
           custom_theme: Json | null
+          draft_snapshot: Json | null
           editor_mode: string
           freeform_doc: Json | null
+          has_unpublished_changes: boolean
           hero_bg: string
           hero_config: Json | null
           icon_name: string
           image_ratio: string
           image_src: string
+          last_autosaved_at: string | null
           name: string
           nav_description: string
           order_index: number
@@ -278,13 +281,16 @@ export type Database = {
           card_image_src?: string
           created_at?: string | null
           custom_theme?: Json | null
+          draft_snapshot?: Json | null
           editor_mode?: string
           freeform_doc?: Json | null
+          has_unpublished_changes?: boolean
           hero_bg?: string
           hero_config?: Json | null
           icon_name?: string
           image_ratio?: string
           image_src?: string
+          last_autosaved_at?: string | null
           name: string
           nav_description?: string
           order_index?: number
@@ -300,13 +306,16 @@ export type Database = {
           card_image_src?: string
           created_at?: string | null
           custom_theme?: Json | null
+          draft_snapshot?: Json | null
           editor_mode?: string
           freeform_doc?: Json | null
+          has_unpublished_changes?: boolean
           hero_bg?: string
           hero_config?: Json | null
           icon_name?: string
           image_ratio?: string
           image_src?: string
+          last_autosaved_at?: string | null
           name?: string
           nav_description?: string
           order_index?: number

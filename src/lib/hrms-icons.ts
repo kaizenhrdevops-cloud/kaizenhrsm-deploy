@@ -90,6 +90,12 @@ import {
   ThumbsUp,
   Umbrella,
   Scale,
+  Database,
+  Workflow,
+  GitBranch,
+  FileSpreadsheet,
+  CheckCircle2,
+  Link2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -179,6 +185,12 @@ const ICONS = {
   ThumbsUp,
   Umbrella,
   Scale,
+  Database,
+  Workflow,
+  GitBranch,
+  FileSpreadsheet,
+  CheckCircle2,
+  Link2,
 };
 
 const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");

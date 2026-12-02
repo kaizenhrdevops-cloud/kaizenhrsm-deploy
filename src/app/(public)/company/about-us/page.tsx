@@ -45,7 +45,7 @@ export default async function AboutUsPage() {
   const tokenCtx = buildTokenContext(settings);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFB]">
+    <div className="min-h-screen">
       <Navbar />
 
       {/* The canvas hero starts at the page top: the fixed 80px navbar sits

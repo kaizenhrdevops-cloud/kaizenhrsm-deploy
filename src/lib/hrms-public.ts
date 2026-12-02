@@ -211,7 +211,7 @@ const fetchPublishedHrmsModuleBundle = unstable_cache(
         editor_mode: editorMode,
         template_id: typeof rawMod.template_id === "string" ? rawMod.template_id : null,
         use_custom_theme: useCustomTheme,
-        hero_config: normalizeHeroConfig(rawMod.hero_config),
+        hero_config: normalizeHeroConfig(rawMod.hero_config, String(rawMod.name || "")),
         freeform_doc: rawMod.freeform_doc
           ? normalizeFreeformDocument(rawMod.freeform_doc)
           : null,

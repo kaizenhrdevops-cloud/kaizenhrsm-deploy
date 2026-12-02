@@ -23,6 +23,19 @@ body {
   color: var(--foreground);
 }
 
+/* === Shared Public Page Backdrop Patterns === */
+.bg-dot-grid {
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.bg-line-grid {
+  background-image:
+    linear-gradient(to right, rgba(203, 213, 225, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(203, 213, 225, 0.45) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
 /* === Autofill neutrality === */
 /* Chrome/Safari repaint autofilled inputs pale blue (#E7F0FE) with forced
    text color. On this glassy dark UI that flips the field light while the

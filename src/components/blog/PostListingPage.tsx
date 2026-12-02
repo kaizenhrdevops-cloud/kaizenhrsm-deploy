@@ -205,7 +205,7 @@ function PostListingContent({
   const gridPosts = filteredPosts.length > 1 ? filteredPosts.slice(1) : [];
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 flex flex-col">
+    <div className="min-h-screen text-gray-900 flex flex-col">
       <Navbar />
 
       <main className="flex-grow pt-24 sm:pt-28 pb-20">
@@ -491,7 +491,7 @@ export default function PostListingPage(props: PostListingPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-white text-gray-900 flex flex-col">
+        <div className="min-h-screen text-gray-900 flex flex-col">
           <Navbar />
           <main className="flex-grow pt-24 sm:pt-28 pb-20">
             <Container className="py-12">

@@ -21,6 +21,7 @@ import {
   DEFAULT_HUB_SPOKE_DIAGRAM,
   ROTATING_BLUEPRINT_ACCENTS,
   ROTATING_BLUEPRINT_ICONS,
+  createNeutralDiagramConfig,
   sanitizeCssColor,
   sanitizeHref,
   sanitizeHrmsRichHtml,
@@ -165,13 +166,6 @@ function ActionButton({
   );
 }
 
-const DEFAULT_CARD_KICKERS = [
-  "UNIFIED PROFILE",
-  "DATA GOVERNANCE",
-  "ENTERPRISE SCALE",
-  "CONNECTED BACKBONE",
-];
-
 function CapabilityCardsGrid({
   cards,
   columns = 2,
@@ -206,13 +200,7 @@ function CapabilityCardsGrid({
           : [];
 
         const numLabel = String(idx + 1).padStart(2, "0");
-        const kickerText = (
-          card.kicker ||
-          DEFAULT_CARD_KICKERS[idx] ||
-          "CAPABILITY"
-        )
-          .trim()
-          .toUpperCase();
+        const kickerText = (card.kicker || "").trim().toUpperCase();
 
         return (
           <article
@@ -221,7 +209,7 @@ function CapabilityCardsGrid({
             className="group flex flex-col justify-between border border-slate-200/80 bg-white p-7 sm:p-8 shadow-[0_8px_30px_rgba(15,37,68,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300/80 hover:shadow-[0_14px_38px_rgba(15,37,68,0.09)]"
           >
             <div>
-              {/* Top Row: Tinted Icon Box (Left) + Numbered Kicker (Right) */}
+              {/* Top Row: Tinted Icon Box (Left) + Optional Numbered Label (Right) */}
               <div className="mb-5 flex items-center justify-between gap-3">
                 <div
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ${styles.iconBox}`}
@@ -229,7 +217,7 @@ function CapabilityCardsGrid({
                   <Icon className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
                 </div>
                 <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                  {numLabel} &bull; {kickerText}
+                  {kickerText ? `${numLabel} • ${kickerText}` : numLabel}
                 </span>
               </div>
 
@@ -475,11 +463,11 @@ export function HrmsTemplateContent({
 
   // 2. CLASSIC HRMS TEMPLATE MODE
   if (theme.heroStyle === "classic-centered") {
-    const heroBgClass = CLASSIC_HERO_BG[module.hero_bg] || "bg-white";
+    const heroBgClass = CLASSIC_HERO_BG[module.hero_bg] || (isPreview ? "bg-white" : "");
     const hasHeroImg = Boolean(module.image_src);
 
     return (
-      <div className="bg-white" style={{ fontFamily: fontFamilyCss }}>
+      <div className={isPreview ? "bg-white" : ""} style={{ fontFamily: fontFamilyCss }}>
         <div className={`${isPreview ? "pt-6" : "pt-16"} ${heroBgClass}`}>
           <Container className={hasHeroImg ? "py-10 md:py-14 text-center" : "pt-10 pb-6 md:pt-14 md:pb-8 text-center"}>
             <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight text-balance" style={{ color: theme.headingColor }}>
@@ -560,6 +548,15 @@ export function HrmsTemplateContent({
 
   const isBrandGradientHero = theme.heroStyle === "brand-gradient";
   const sectionPadding = isPreview ? "py-12 lg:py-16" : "pt-28 pb-16 lg:pt-32 lg:pb-24";
+  const usesDefaultLightSurface =
+    theme.bgFrom.toUpperCase() === "#FFFFFF" &&
+    theme.bgVia.toUpperCase() === "#F8FAFC" &&
+    theme.bgTo.toUpperCase() === "#F1F5F9";
+  // Public pages sit inside PublicDotBackdrop which already renders the dot grid.
+  // Only draw an internal surface/pattern here inside Admin Preview or when customized.
+  const shouldPaintSectionGradient = isPreview || !usesDefaultLightSurface;
+  const shouldPaintDots =
+    theme.backdropPattern === "dots" && (isPreview || !usesDefaultLightSurface);
 
   type RenderChunk =
     | { kind: "legacy_grid"; items: HrmsStructuredSection[] }
@@ -592,13 +589,8 @@ export function HrmsTemplateContent({
         <section className={`relative overflow-hidden text-white ${isPreview ? "py-14" : "pt-28 pb-16 lg:pt-32 lg:pb-20"}`} style={{ backgroundImage: BRAND_HERO_GRADIENT }}>
           {theme.backdropPattern === "grid" && (
             <div
-              className="pointer-events-none absolute inset-0 opacity-10"
+              className="pointer-events-none absolute inset-0 opacity-15 bg-line-grid"
               aria-hidden="true"
-              style={{
-                backgroundImage:
-                  "linear-gradient(to right, rgba(255,255,255,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.35) 1px, transparent 1px)",
-                backgroundSize: "28px 28px",
-              }}
             />
           )}
           <div className="relative mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-8">
@@ -647,7 +639,7 @@ export function HrmsTemplateContent({
 
               {resolvedVisualType !== "none" && (
                 <div className="lg:col-span-6">
-                  <HeroVisualCard visualType={resolvedVisualType} hero={hero} moduleName={module.name} moduleImageSrc={module.image_src} theme={theme} />
+                  <HeroVisualCard visualType={resolvedVisualType} hero={hero} moduleSlug={module.slug} moduleName={module.name} moduleImageSrc={module.image_src} theme={theme} />
                 </div>
               )}
             </div>
@@ -659,13 +651,17 @@ export function HrmsTemplateContent({
       <section
         id={`${module.slug}-overview`}
         className={`relative overflow-hidden ${isBrandGradientHero ? "py-14 lg:py-20" : sectionPadding}`}
-        style={{ backgroundImage: `linear-gradient(to bottom, ${theme.bgFrom}, ${theme.bgVia}, ${theme.bgTo})` }}
+        style={
+          shouldPaintSectionGradient
+            ? { backgroundImage: `linear-gradient(to bottom, ${theme.bgFrom}, ${theme.bgVia}, ${theme.bgTo})` }
+            : undefined
+        }
       >
-        {theme.backdropPattern === "dots" && (
-          <div className="pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" style={{ backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)", backgroundSize: "24px 24px" }} />
+        {shouldPaintDots && (
+          <div className="pointer-events-none absolute inset-0 opacity-45 bg-dot-grid" aria-hidden="true" />
         )}
         {theme.backdropPattern === "grid" && (
-          <div className="pointer-events-none absolute inset-0 opacity-35" aria-hidden="true" style={{ backgroundImage: "linear-gradient(to right, rgba(203,213,225,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(203,213,225,0.45) 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
+          <div className="pointer-events-none absolute inset-0 opacity-35 bg-line-grid" aria-hidden="true" />
         )}
 
         <div className={`relative mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-8 ${spacingGap}`}>
@@ -677,7 +673,7 @@ export function HrmsTemplateContent({
                   style={{ backgroundColor: theme.eyebrowBg, color: theme.eyebrowText, borderColor: theme.eyebrowBorder }}
                 >
                   <span className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.eyebrowDot }} />
-                  {hero.eyebrow || "Core HR Foundation"}
+                  {hero.eyebrow || "Kaizen HRMS Module"}
                 </div>
 
                 <h1 className="mt-4 text-4xl font-extrabold tracking-tight sm:text-5xl" style={{ color: theme.headingColor }}>
@@ -718,7 +714,7 @@ export function HrmsTemplateContent({
 
               {theme.heroStyle !== "minimal" && resolvedVisualType !== "none" && (
                 <div className="lg:col-span-6">
-                  <HeroVisualCard visualType={resolvedVisualType} hero={hero} moduleName={module.name} moduleImageSrc={module.image_src} theme={theme} />
+                  <HeroVisualCard visualType={resolvedVisualType} hero={hero} moduleSlug={module.slug} moduleName={module.name} moduleImageSrc={module.image_src} theme={theme} />
                 </div>
               )}
             </div>
@@ -773,30 +769,33 @@ export function HrmsTemplateContent({
 function HeroVisualCard({
   visualType,
   hero,
+  moduleSlug,
   moduleName,
   moduleImageSrc,
   theme,
 }: {
   visualType: "diagram" | "image" | "video";
   hero: HrmsHeroConfig;
+  moduleSlug: string;
   moduleName: string;
   moduleImageSrc: string;
   theme: HrmsTemplateTheme;
 }) {
+  const fallbackDiagram =
+    moduleSlug === "personnel-hub"
+      ? { ...DEFAULT_HUB_SPOKE_DIAGRAM, primaryColor: theme.headingColor }
+      : { ...createNeutralDiagramConfig(moduleName), primaryColor: theme.headingColor };
+
   if (visualType === "diagram") {
     const diagramConfig = hero.diagram
       ? { ...hero.diagram, primaryColor: hero.diagram.primaryColor || theme.headingColor }
-      : { ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: moduleName.toUpperCase(), primaryColor: theme.headingColor };
+      : fallbackDiagram;
     return <ArchitectureBlueprintDiagram config={diagramConfig} fallbackTitle={moduleName} />;
   }
 
   const mediaUrl = (hero.mediaSrc || moduleImageSrc || "").trim();
   if (!mediaUrl) {
-    return (
-      <ArchitectureBlueprintDiagram
-        config={{ ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: moduleName.toUpperCase(), primaryColor: theme.headingColor }}
-      />
-    );
+    return <ArchitectureBlueprintDiagram config={fallbackDiagram} fallbackTitle={moduleName} />;
   }
 
   return (
@@ -1120,7 +1119,7 @@ function ClassicOrRichBand({
 /** Full public page shell wrapping Navbar + HrmsTemplateContent + Footer. */
 export default function HrmsTemplateRenderer(props: HrmsPageContentProps) {
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <Navbar />
       <main className="flex-grow">
         <HrmsTemplateContent {...props} />

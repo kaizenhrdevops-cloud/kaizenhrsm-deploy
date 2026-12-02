@@ -21,6 +21,7 @@ import {
 import ArchitectureBlueprintDiagram from "@/components/layout/ArchitectureBlueprintDiagram";
 import BannerImageEditor from "@/components/admin/BannerImageEditor";
 import { SECTION_RATIOS } from "@/lib/image-ratios";
+import HrmsIconPicker from "./HrmsIconPicker";
 
 const UnifiedRichTextEditor = dynamic(
   () => import("@/components/admin/UnifiedRichTextEditor"),
@@ -239,7 +240,7 @@ export function ThemeControls({
 }
 
 // ===========================================================================
-// 2. HUB-AND-SPOKE ARCHITECTURE DIAGRAM EDITOR
+// 2. ARCHITECTURE / WORKFLOW DIAGRAM EDITOR
 // ===========================================================================
 
 export function DiagramEditor({
@@ -252,108 +253,378 @@ export function DiagramEditor({
   onChange: (next: HubSpokeDiagramConfig) => void;
 }) {
   const diagram = normalizeHubSpokeDiagram(value, fallbackTitle);
-  const [showLiveSvg, setShowLiveSvg] = useState(true);
-  const [downstreamInput, setDownstreamInput] = useState(diagram.downstreamModules.join(", "));
-  const update = (patch: Partial<HubSpokeDiagramConfig>) => onChange({ ...diagram, ...patch });
+  const [showLiveCard, setShowLiveCard] = useState(true);
+  const [downstreamInput, setDownstreamInput] = useState(
+    diagram.downstreamModules.join(", ")
+  );
+  const update = (patch: Partial<HubSpokeDiagramConfig>) =>
+    onChange({ ...diagram, ...patch });
+
+  const diagramType = diagram.diagramType === "workflow" ? "workflow" : "hub-spoke";
+  const workflowSteps = diagram.workflowSteps ?? [];
 
   return (
     <div className="space-y-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
-            Hub-and-Spoke System Architecture Blueprint
+            Interactive Diagram Card
           </p>
           <p className="text-[11px] text-slate-500">
-            Automatically renders the compact mobile flow on phones and the SVG diagram on tablet/desktop.
+            Choose Hub-and-Spoke (central database) or Step-by-Step Workflow (process flow).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowLiveSvg((v) => !v)}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
-        >
-          {showLiveSvg ? <EyeOff size={13} /> : <Eye size={13} />}
-          {showLiveSvg ? "Hide Preview" : "Show Preview"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg bg-white dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700">
+            <button
+              type="button"
+              onClick={() => update({ diagramType: "hub-spoke" })}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                diagramType === "hub-spoke"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              Hub &amp; Spoke (2×2)
+            </button>
+            <button
+              type="button"
+              onClick={() => update({ diagramType: "workflow" })}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                diagramType === "workflow"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-600 dark:text-slate-300"
+              }`}
+            >
+              Workflow Steps
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowLiveCard((v) => !v)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+          >
+            {showLiveCard ? <EyeOff size={13} /> : <Eye size={13} />}
+            {showLiveCard ? "Hide Card Preview" : "Preview Card"}
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Card Header Label</span>
-          <input type="text" value={diagram.headerLabel} onChange={(e) => update({ headerLabel: e.target.value })} className={INPUT_CLS} />
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Diagram Card Title (Top Left)
+          </span>
+          <input
+            type="text"
+            value={diagram.headerLabel}
+            onChange={(e) => update({ headerLabel: e.target.value })}
+            placeholder="System Architecture Blueprint"
+            className={INPUT_CLS}
+          />
         </label>
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Top-Right Status Pill</span>
-          <input type="text" value={diagram.statusBadge} onChange={(e) => update({ statusBadge: e.target.value })} className={INPUT_CLS} />
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Top-Right Highlight Badge
+          </span>
+          <input
+            type="text"
+            value={diagram.statusBadge}
+            onChange={(e) => update({ statusBadge: e.target.value })}
+            placeholder="1 Master Record → All Modules"
+            className={INPUT_CLS}
+          />
         </label>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Central Hub Eyebrow</span>
-          <input type="text" value={diagram.hubEyebrow} onChange={(e) => update({ hubEyebrow: e.target.value })} className={INPUT_CLS} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Central Hub Title</span>
-          <input type="text" value={diagram.hubTitle} onChange={(e) => update({ hubTitle: e.target.value })} className={INPUT_CLS} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Central Hub Subtitle</span>
-          <input type="text" value={diagram.hubSubtitle} onChange={(e) => update({ hubSubtitle: e.target.value })} className={INPUT_CLS} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Central Hub Pill Badge</span>
-          <input type="text" value={diagram.hubBadge} onChange={(e) => update({ hubBadge: e.target.value })} className={INPUT_CLS} />
-        </label>
-      </div>
+      {diagramType === "hub-spoke" ? (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Center Box Top Label
+              </span>
+              <input
+                type="text"
+                value={diagram.hubEyebrow}
+                onChange={(e) => update({ hubEyebrow: e.target.value })}
+                placeholder="SINGLE SOURCE OF TRUTH"
+                className={INPUT_CLS}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Center Box Title
+              </span>
+              <input
+                type="text"
+                value={diagram.hubTitle}
+                onChange={(e) => update({ hubTitle: e.target.value })}
+                placeholder="Personnel Hub"
+                className={INPUT_CLS}
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Center Box Subtitle (Optional)
+              </span>
+              <input
+                type="text"
+                value={diagram.hubSubtitle}
+                onChange={(e) => update({ hubSubtitle: e.target.value })}
+                placeholder="Unified Employee Record & Audit Trail"
+                className={INPUT_CLS}
+              />
+            </label>
+          </div>
 
-      <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">4 Connected Input Pillars</span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {diagram.pillars.map((pillar, idx) => (
-            <div key={idx} className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-400">
-                <span>Pillar {idx + 1}</span>
-                <select
-                  value={pillar.accent || "blue"}
-                  onChange={(e) => update({ pillars: diagram.pillars.map((p, i) => (i === idx ? { ...p, accent: e.target.value as "blue" | "amber" } : p)) })}
-                  className="px-1.5 py-0.5 text-[11px] rounded border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200"
+          <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+              4 Surrounding Sub-Cards
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {diagram.pillars.map((pillar, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2"
                 >
-                  <option value="blue">Blue Icon</option>
-                  <option value="amber">Amber Icon</option>
-                </select>
-              </div>
-              <input type="text" value={pillar.title} onChange={(e) => update({ pillars: diagram.pillars.map((p, i) => (i === idx ? { ...p, title: e.target.value } : p)) })} placeholder="Pillar title" className={INPUT_CLS} />
-              <input type="text" value={pillar.subtitle} onChange={(e) => update({ pillars: diagram.pillars.map((p, i) => (i === idx ? { ...p, subtitle: e.target.value } : p)) })} placeholder="Short tags e.g. NRIC • EPF • SOCSO" className={INPUT_CLS} />
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-400">
+                    <span>Sub-Card {idx + 1}</span>
+                    <div className="flex items-center gap-1.5">
+                      <HrmsIconPicker
+                        compact
+                        value={pillar.icon}
+                        onChange={(icon) =>
+                          update({
+                            pillars: diagram.pillars.map((p, i) =>
+                              i === idx ? { ...p, icon } : p
+                            ),
+                          })
+                        }
+                        ariaLabel={`Pick icon for sub-card ${idx + 1}`}
+                      />
+                      <select
+                        value={pillar.accent || "blue"}
+                        onChange={(e) =>
+                          update({
+                            pillars: diagram.pillars.map((p, i) =>
+                              i === idx
+                                ? {
+                                    ...p,
+                                    accent: e.target.value as "blue" | "amber",
+                                  }
+                                : p
+                            ),
+                          })
+                        }
+                        className="px-1.5 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200"
+                      >
+                        <option value="blue">Blue Icon</option>
+                        <option value="amber">Amber Icon</option>
+                      </select>
+                    </div>
+                  </div>
+                  <input
+                    type="text"
+                    value={pillar.title}
+                    onChange={(e) =>
+                      update({
+                        pillars: diagram.pillars.map((p, i) =>
+                          i === idx ? { ...p, title: e.target.value } : p
+                        ),
+                      })
+                    }
+                    placeholder="Sub-card title"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={pillar.subtitle}
+                    onChange={(e) =>
+                      update({
+                        pillars: diagram.pillars.map((p, i) =>
+                          i === idx ? { ...p, subtitle: e.target.value } : p
+                        ),
+                      })
+                    }
+                    placeholder="Short tags e.g. MyKad, EPF, SOCSO, EIS"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
+        </>
+      ) : (
+        <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Workflow Steps ({workflowSteps.length})
+            </span>
+            {workflowSteps.length < 5 && (
+              <button
+                type="button"
+                onClick={() =>
+                  update({
+                    workflowSteps: [
+                      ...workflowSteps,
+                      {
+                        title: `${workflowSteps.length + 1}. Next Step`,
+                        subtitle: "Describe what happens in this stage.",
+                        badge: "Automated",
+                        icon: "CheckSquare",
+                        accent: "blue",
+                      },
+                    ],
+                  })
+                }
+                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:underline cursor-pointer"
+              >
+                <Plus size={13} /> Add Step
+              </button>
+            )}
+          </div>
+          <div className="space-y-2.5">
+            {workflowSteps.map((step, idx) => (
+              <div
+                key={idx}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-slate-400">
+                    Step {idx + 1}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <HrmsIconPicker
+                      compact
+                      value={step.icon}
+                      onChange={(icon) =>
+                        update({
+                          workflowSteps: workflowSteps.map((s, i) =>
+                            i === idx ? { ...s, icon } : s
+                          ),
+                        })
+                      }
+                      ariaLabel={`Pick icon for step ${idx + 1}`}
+                    />
+                    <input
+                      type="text"
+                      value={step.badge || ""}
+                      onChange={(e) =>
+                        update({
+                          workflowSteps: workflowSteps.map((s, i) =>
+                            i === idx ? { ...s, badge: e.target.value } : s
+                          ),
+                        })
+                      }
+                      placeholder="Badge (e.g. Automated)"
+                      className="w-28 px-2 py-1 text-[11px] rounded border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900"
+                    />
+                    {workflowSteps.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          update({
+                            workflowSteps: workflowSteps.filter(
+                              (_, i) => i !== idx
+                            ),
+                          })
+                        }
+                        className="p-1 text-red-500 hover:bg-red-50 rounded cursor-pointer"
+                        aria-label={`Remove step ${idx + 1}`}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={step.title}
+                    onChange={(e) =>
+                      update({
+                        workflowSteps: workflowSteps.map((s, i) =>
+                          i === idx ? { ...s, title: e.target.value } : s
+                        ),
+                      })
+                    }
+                    placeholder="Step title"
+                    className={INPUT_CLS}
+                  />
+                  <input
+                    type="text"
+                    value={step.subtitle}
+                    onChange={(e) =>
+                      update({
+                        workflowSteps: workflowSteps.map((s, i) =>
+                          i === idx ? { ...s, subtitle: e.target.value } : s
+                        ),
+                      })
+                    }
+                    placeholder="Short step description"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Connected Downstream Modules (comma-separated, up to 6)</span>
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Bottom Sync Heading
+          </span>
+          <input
+            type="text"
+            value={diagram.downstreamLabel}
+            onChange={(e) => update({ downstreamLabel: e.target.value })}
+            placeholder="Real-Time Downstream Sync"
+            className={INPUT_CLS}
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Bottom-Right Callout
+          </span>
+          <input
+            type="text"
+            value={diagram.syncHighlight || ""}
+            onChange={(e) => update({ syncHighlight: e.target.value })}
+            placeholder="Zero Re-Keying"
+            className={INPUT_CLS}
+          />
+        </label>
+        <label className="block space-y-1">
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+            Connected Modules (comma-separated)
+          </span>
           <input
             type="text"
             value={downstreamInput}
             onChange={(e) => {
               setDownstreamInput(e.target.value);
-              const parsed = e.target.value.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 6);
+              const parsed = e.target.value
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .slice(0, 6);
               if (parsed.length > 0) update({ downstreamModules: parsed });
             }}
             placeholder="Payroll, Leave, Time, Claims, Performance"
             className={INPUT_CLS}
           />
         </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Bottom Diagram Caption</span>
-          <input type="text" value={diagram.footerNote} onChange={(e) => update({ footerNote: e.target.value })} className={INPUT_CLS} />
-        </label>
       </div>
 
-      {showLiveSvg && (
-        <div className="pt-2 max-w-xl mx-auto">
-          <ArchitectureBlueprintDiagram config={diagram} />
+      {showLiveCard && (
+        <div className="pt-2 max-w-lg mx-auto">
+          <ArchitectureBlueprintDiagram
+            config={diagram}
+            fallbackTitle={fallbackTitle}
+          />
         </div>
       )}
     </div>
@@ -376,59 +647,169 @@ export function HeroConfigEditor({
   onChange: (next: HrmsHeroConfig) => void;
 }) {
   const patch = (p: Partial<HrmsHeroConfig>) => onChange({ ...hero, ...p });
+  const [showCtas, setShowCtas] = useState(
+    Boolean(hero.primaryCtaLabel || hero.secondaryCtaLabel)
+  );
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Eyebrow Pill Badge</span>
-          <input type="text" value={hero.eyebrow || ""} onChange={(e) => patch({ eyebrow: e.target.value })} placeholder="Core HR Foundation" className={INPUT_CLS} />
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Category Tag / Badge (Above Page Title)
+          </span>
+          <input
+            type="text"
+            value={hero.eyebrow || ""}
+            onChange={(e) => patch({ eyebrow: e.target.value })}
+            placeholder="e.g. Core HR Foundation"
+            className={INPUT_CLS}
+          />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Hero Subtitle (Colored Highlight Line)</span>
-          <input type="text" value={hero.subtitle || ""} onChange={(e) => patch({ subtitle: e.target.value })} placeholder="The Core of Your HR System" className={INPUT_CLS} />
+          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Hero Headline Tagline (Colored Line Below Title)
+          </span>
+          <input
+            type="text"
+            value={hero.subtitle || ""}
+            onChange={(e) => patch({ subtitle: e.target.value })}
+            placeholder="e.g. The Core of Your HR System"
+            className={INPUT_CLS}
+          />
         </label>
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">Primary Hero Narrative (Rich Text)</span>
-        <UnifiedRichTextEditor value={hero.introHtml || ""} onChange={(introHtml) => patch({ introHtml })} placeholder="Write the main product overview narrative..." minHeight="110px" enableTables={false} />
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+          Introduction Copy (Main Hero Paragraph)
+        </span>
+        <UnifiedRichTextEditor
+          value={hero.introHtml || ""}
+          onChange={(introHtml) => patch({ introHtml })}
+          placeholder="Introduce what this HRMS module does and why HR teams rely on it..."
+          minHeight="110px"
+          enableTables={false}
+        />
       </div>
 
       <label className="block space-y-1.5">
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Secondary Paragraph (Optional)</span>
-        <textarea rows={2} value={hero.secondaryText || ""} onChange={(e) => patch({ secondaryText: e.target.value })} placeholder="Optional supporting sentence below the main narrative..." className={INPUT_CLS} />
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Supporting Paragraph (Optional — Second Paragraph Under Introduction)
+        </span>
+        <textarea
+          rows={2}
+          value={hero.secondaryText || ""}
+          onChange={(e) => patch({ secondaryText: e.target.value })}
+          placeholder="Optional second paragraph for Malaysian multi-branch or compliance context..."
+          className={INPUT_CLS}
+        />
       </label>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Primary CTA Label (Optional)</span>
-          <input type="text" value={hero.primaryCtaLabel || ""} onChange={(e) => patch({ primaryCtaLabel: e.target.value })} placeholder="e.g. Request a Demo" className={INPUT_CLS} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Primary CTA URL</span>
-          <input type="text" value={hero.primaryCtaHref || ""} onChange={(e) => patch({ primaryCtaHref: e.target.value })} placeholder="/company/contact-us" className={INPUT_CLS} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Secondary CTA Label (Optional)</span>
-          <input type="text" value={hero.secondaryCtaLabel || ""} onChange={(e) => patch({ secondaryCtaLabel: e.target.value })} placeholder="e.g. Download Brochure" className={INPUT_CLS} />
-        </label>
-        <label className="block space-y-1">
-          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Secondary CTA URL</span>
-          <input type="text" value={hero.secondaryCtaHref || ""} onChange={(e) => patch({ secondaryCtaHref: e.target.value })} placeholder="/kaizen-hrms-modules-brochure.pdf" className={INPUT_CLS} />
-        </label>
+      <div className="pt-2 border-t border-slate-200 dark:border-slate-700">
+        {!showCtas ? (
+          <button
+            type="button"
+            onClick={() => setShowCtas(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+          >
+            <Plus size={13} /> Add Optional Hero CTA Buttons
+          </button>
+        ) : (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Hero Action Buttons (Optional)
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  patch({
+                    primaryCtaLabel: "",
+                    primaryCtaHref: "",
+                    secondaryCtaLabel: "",
+                    secondaryCtaHref: "",
+                  });
+                  setShowCtas(false);
+                }}
+                className="text-xs text-slate-400 hover:text-red-500 cursor-pointer"
+              >
+                Remove Buttons
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Primary Button Label
+                </span>
+                <input
+                  type="text"
+                  value={hero.primaryCtaLabel || ""}
+                  onChange={(e) => patch({ primaryCtaLabel: e.target.value })}
+                  placeholder="e.g. Request a Demo"
+                  className={INPUT_CLS}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Primary Button Link
+                </span>
+                <input
+                  type="text"
+                  value={hero.primaryCtaHref || ""}
+                  onChange={(e) => patch({ primaryCtaHref: e.target.value })}
+                  placeholder="/company/contact-us"
+                  className={INPUT_CLS}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Secondary Button Label
+                </span>
+                <input
+                  type="text"
+                  value={hero.secondaryCtaLabel || ""}
+                  onChange={(e) => patch({ secondaryCtaLabel: e.target.value })}
+                  placeholder="e.g. Download Brochure"
+                  className={INPUT_CLS}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Secondary Button Link
+                </span>
+                <input
+                  type="text"
+                  value={hero.secondaryCtaHref || ""}
+                  onChange={(e) => patch({ secondaryCtaHref: e.target.value })}
+                  placeholder="/kaizen-hrms-modules-brochure.pdf"
+                  className={INPUT_CLS}
+                />
+              </label>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-700">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Right Column Showcase Visual</span>
-          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
-            {([
-              { value: "diagram", label: "Architecture Diagram" },
-              { value: "image", label: "Image" },
-              { value: "video", label: "Video" },
-              { value: "none", label: "Hide Visual" },
-            ] as const).map((opt) => (
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
+              Hero Right-Side Visual
+            </span>
+            <span className="text-[11px] text-slate-400">
+              Shown beside the introduction copy on desktop and below it on mobile.
+            </span>
+          </div>
+          <div className="inline-flex flex-wrap rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-slate-700">
+            {(
+              [
+                { value: "diagram", label: "Interactive Diagram" },
+                { value: "image", label: "Product Image" },
+                { value: "video", label: "Demo Video" },
+                { value: "none", label: "No Visual (Full-Width Text)" },
+              ] as const
+            ).map((opt) => (
               <button
                 key={opt.value}
                 type="button"
@@ -446,23 +827,43 @@ export function HeroConfigEditor({
         </div>
 
         {(hero.visualType || "diagram") === "diagram" && (
-          <DiagramEditor value={hero.diagram} fallbackTitle={moduleName} onChange={(diagram) => patch({ diagram })} />
+          <DiagramEditor
+            value={hero.diagram}
+            fallbackTitle={moduleName}
+            onChange={(diagram) => patch({ diagram })}
+          />
         )}
 
         {hero.visualType === "image" && (
           <div className="space-y-4 rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/50 dark:bg-slate-900/30">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Showcase Card Header</span>
-                <input type="text" value={hero.visualCardTitle || ""} onChange={(e) => patch({ visualCardTitle: e.target.value })} placeholder="Module Overview" className={INPUT_CLS} />
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Visual Card Header Label
+                </span>
+                <input
+                  type="text"
+                  value={hero.visualCardTitle || ""}
+                  onChange={(e) => patch({ visualCardTitle: e.target.value })}
+                  placeholder="Module Overview"
+                  className={INPUT_CLS}
+                />
               </label>
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Status Pill Badge</span>
-                <input type="text" value={hero.visualCardStatus || ""} onChange={(e) => patch({ visualCardStatus: e.target.value })} placeholder="Single Source of Truth" className={INPUT_CLS} />
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Visual Card Highlight Badge
+                </span>
+                <input
+                  type="text"
+                  value={hero.visualCardStatus || ""}
+                  onChange={(e) => patch({ visualCardStatus: e.target.value })}
+                  placeholder="Live Interface"
+                  className={INPUT_CLS}
+                />
               </label>
             </div>
             <BannerImageEditor
-              label="Showcase Visual Image (leave empty to reuse Page Hero Banner)"
+              label="Hero Showcase Image"
               value={hero.mediaSrc || fallbackImageSrc || ""}
               onChange={(mediaSrc) => patch({ mediaSrc })}
               ratios={SECTION_RATIOS}
@@ -474,16 +875,40 @@ export function HeroConfigEditor({
         {hero.visualType === "video" && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-slate-200 dark:border-slate-700 p-4 bg-slate-50/50 dark:bg-slate-900/30">
             <label className="block space-y-1 sm:col-span-2">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Video URL (YouTube, Vimeo, or MP4)</span>
-              <input type="url" value={hero.mediaSrc || ""} onChange={(e) => patch({ mediaSrc: e.target.value })} placeholder="https://www.youtube.com/watch?v=..." className={INPUT_CLS} />
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Video URL (YouTube, Vimeo, or MP4)
+              </span>
+              <input
+                type="url"
+                value={hero.mediaSrc || ""}
+                onChange={(e) => patch({ mediaSrc: e.target.value })}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className={INPUT_CLS}
+              />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Showcase Card Header</span>
-              <input type="text" value={hero.visualCardTitle || ""} onChange={(e) => patch({ visualCardTitle: e.target.value })} placeholder="Product Walkthrough" className={INPUT_CLS} />
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Visual Card Header Label
+              </span>
+              <input
+                type="text"
+                value={hero.visualCardTitle || ""}
+                onChange={(e) => patch({ visualCardTitle: e.target.value })}
+                placeholder="Product Walkthrough"
+                className={INPUT_CLS}
+              />
             </label>
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Status Pill Badge</span>
-              <input type="text" value={hero.visualCardStatus || ""} onChange={(e) => patch({ visualCardStatus: e.target.value })} placeholder="Live Demo" className={INPUT_CLS} />
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Visual Card Highlight Badge
+              </span>
+              <input
+                type="text"
+                value={hero.visualCardStatus || ""}
+                onChange={(e) => patch({ visualCardStatus: e.target.value })}
+                placeholder="Video Demo"
+                className={INPUT_CLS}
+              />
             </label>
           </div>
         )}

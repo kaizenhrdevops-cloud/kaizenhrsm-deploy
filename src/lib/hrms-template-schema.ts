@@ -62,19 +62,33 @@ export type HrmsTemplateTheme = {
 export type HubSpokePillar = {
   title: string;
   subtitle: string;
+  icon?: string;
   accent?: "blue" | "amber";
 };
 
+export type WorkflowStepItem = {
+  title: string;
+  subtitle: string;
+  badge?: string;
+  icon?: string;
+  accent?: "blue" | "amber";
+};
+
+export type HrmsDiagramType = "hub-spoke" | "workflow";
+
 export type HubSpokeDiagramConfig = {
+  diagramType?: HrmsDiagramType;
   headerLabel: string;
   statusBadge: string;
   pillars: HubSpokePillar[];
+  workflowSteps?: WorkflowStepItem[];
   mobileConnectorLabel: string;
   hubEyebrow: string;
   hubTitle: string;
   hubSubtitle: string;
   hubBadge: string;
   downstreamLabel: string;
+  syncHighlight?: string;
   downstreamModules: string[];
   footerNote: string;
   primaryColor: string;
@@ -352,26 +366,115 @@ export const THEME_PALETTE_PRESETS: {
 ];
 
 export const DEFAULT_HUB_SPOKE_DIAGRAM: HubSpokeDiagramConfig = {
+  diagramType: "hub-spoke",
   headerLabel: "System Architecture Blueprint",
-  statusBadge: "Single Source of Truth",
+  statusBadge: "1 Master Record → All Modules",
   pillars: [
-    { title: "Personal & Statutory", subtitle: "NRIC • EPF • SOCSO • PCB", accent: "blue" },
-    { title: "Job Assignments & Dept", subtitle: "Titles • Depts • Cost Centers", accent: "blue" },
-    { title: "Employment History", subtitle: "Tenure • Movements • Logs", accent: "blue" },
-    { title: "Benefits & Equity", subtitle: "Loans • GIS/GHS • ESOS", accent: "amber" },
+    {
+      title: "Personal & Statutory",
+      subtitle: "MyKad, EPF, SOCSO, EIS, LHDN/PCB",
+      icon: "Contact",
+      accent: "blue",
+    },
+    {
+      title: "Job Assignments & Dept",
+      subtitle: "Titles • Departments • Cost Centers",
+      icon: "Briefcase",
+      accent: "blue",
+    },
+    {
+      title: "Employment History",
+      subtitle: "Confirmations, Transfers & Promotions",
+      icon: "Clock",
+      accent: "blue",
+    },
+    {
+      title: "Benefits & Equity",
+      subtitle: "Medical, Loans, ESOS/ESPP & Dependents",
+      icon: "Gift",
+      accent: "blue",
+    },
+  ],
+  workflowSteps: [
+    {
+      title: "1. Submission & Request",
+      subtitle: "Employees submit via web or mobile ESS in seconds.",
+      badge: "Self-Service",
+      icon: "Smartphone",
+      accent: "blue",
+    },
+    {
+      title: "2. Policy & Eligibility Check",
+      subtitle: "System automatically validates rules, balances & limits.",
+      badge: "Automated",
+      icon: "Shield",
+      accent: "amber",
+    },
+    {
+      title: "3. Multi-Level Approval",
+      subtitle: "Routed to supervisors with instant alerts & audit trail.",
+      badge: "Workflow",
+      icon: "CheckSquare",
+      accent: "blue",
+    },
   ],
   mobileConnectorLabel: "Consolidated into One Secure Record",
-  hubEyebrow: "CENTRAL MASTER ENGINE",
-  hubTitle: "PERSONNEL HUB",
+  hubEyebrow: "SINGLE SOURCE OF TRUTH",
+  hubTitle: "Personnel Hub",
   hubSubtitle: "Unified Employee Record & Audit Trail",
   hubBadge: "Real-Time Data Sync",
-  downstreamLabel: "Real-Time Sync to Connected Modules",
+  downstreamLabel: "Real-Time Downstream Sync",
+  syncHighlight: "Zero Re-Keying",
   downstreamModules: ["Payroll", "Leave", "Time", "Claims", "Performance"],
-  footerNote: "Eliminates Duplicate Entry • Ensures Cross-Module Data Consistency",
+  footerNote: "",
   primaryColor: "#0F2544",
   secondaryColor: "#1E3A8A",
   accentGoldColor: "#F59E0B",
 };
+
+/**
+ * Neutral diagram template for newly created or non-Personnel-Hub modules so
+ * Personnel Hub NRIC/EPF defaults never leak onto unrelated module pages.
+ */
+export function createNeutralDiagramConfig(moduleName?: string): HubSpokeDiagramConfig {
+  const title = (moduleName || "HRMS Module").trim();
+  return {
+    ...DEFAULT_HUB_SPOKE_DIAGRAM,
+    headerLabel: `${title} Blueprint`,
+    statusBadge: "Connected HRMS Module",
+    pillars: [
+      {
+        title: "Core Records & Setup",
+        subtitle: "Structured policies, rules & employee profiles",
+        icon: "Database",
+        accent: "blue",
+      },
+      {
+        title: "Automated Workflows",
+        subtitle: "Approvals, notifications & validations",
+        icon: "Zap",
+        accent: "blue",
+      },
+      {
+        title: "Compliance & Audit",
+        subtitle: "Built-in statutory checks & history logs",
+        icon: "Shield",
+        accent: "blue",
+      },
+      {
+        title: "Reporting & Analytics",
+        subtitle: "Real-time insights for HR & leadership",
+        icon: "BarChart3",
+        accent: "amber",
+      },
+    ],
+    workflowSteps: DEFAULT_HUB_SPOKE_DIAGRAM.workflowSteps?.map((s) => ({ ...s })),
+    hubEyebrow: "INTEGRATED MODULE",
+    hubTitle: title,
+    hubSubtitle: `Centralized ${title} Engine`,
+    downstreamModules: ["Personnel Hub", "Payroll", "ESS", "Analytics"],
+  };
+}
 
 export const CARD_ACCENT_STYLES: Record<
   HrmsCardAccent,
@@ -555,11 +658,17 @@ export function normalizeHubSpokeDiagram(
   raw: unknown,
   fallbackTitle?: string
 ): HubSpokeDiagramConfig {
+  const isPersonnelHub =
+    !fallbackTitle || fallbackTitle.trim().toLowerCase().includes("personnel");
+  const sourceDefault = isPersonnelHub
+    ? DEFAULT_HUB_SPOKE_DIAGRAM
+    : createNeutralDiagramConfig(fallbackTitle);
+
   const base: HubSpokeDiagramConfig = {
-    ...DEFAULT_HUB_SPOKE_DIAGRAM,
-    pillars: DEFAULT_HUB_SPOKE_DIAGRAM.pillars.map((p) => ({ ...p })),
-    downstreamModules: [...DEFAULT_HUB_SPOKE_DIAGRAM.downstreamModules],
-    ...(fallbackTitle ? { hubTitle: fallbackTitle.toUpperCase() } : {}),
+    ...sourceDefault,
+    pillars: sourceDefault.pillars.map((p) => ({ ...p })),
+    workflowSteps: sourceDefault.workflowSteps?.map((s) => ({ ...s })),
+    downstreamModules: [...sourceDefault.downstreamModules],
   };
 
   if (!raw || typeof raw !== "object") return base;
@@ -576,6 +685,10 @@ export function normalizeHubSpokeDiagram(
             typeof p?.subtitle === "string"
               ? p.subtitle
               : base.pillars[idx]?.subtitle || "",
+          icon:
+            typeof p?.icon === "string" && p.icon.trim()
+              ? p.icon.trim()
+              : base.pillars[idx]?.icon,
           accent: p?.accent === "amber" ? "amber" : "blue",
         }))
       : base.pillars;
@@ -583,6 +696,27 @@ export function normalizeHubSpokeDiagram(
   while (pillars.length < 4) {
     pillars.push({ ...base.pillars[pillars.length] });
   }
+
+  const defaultSteps = base.workflowSteps ?? [];
+  const workflowSteps: WorkflowStepItem[] =
+    Array.isArray(obj.workflowSteps) && obj.workflowSteps.length > 0
+      ? obj.workflowSteps.slice(0, 5).map((s, idx) => ({
+          title:
+            typeof s?.title === "string"
+              ? s.title
+              : defaultSteps[idx]?.title || `Step ${idx + 1}`,
+          subtitle:
+            typeof s?.subtitle === "string"
+              ? s.subtitle
+              : defaultSteps[idx]?.subtitle || "",
+          badge: typeof s?.badge === "string" ? s.badge : defaultSteps[idx]?.badge,
+          icon:
+            typeof s?.icon === "string" && s.icon.trim()
+              ? s.icon.trim()
+              : defaultSteps[idx]?.icon,
+          accent: s?.accent === "amber" ? "amber" : "blue",
+        }))
+      : defaultSteps;
 
   const downstream =
     Array.isArray(obj.downstreamModules) && obj.downstreamModules.length > 0
@@ -592,6 +726,7 @@ export function normalizeHubSpokeDiagram(
       : base.downstreamModules;
 
   return {
+    diagramType: obj.diagramType === "workflow" ? "workflow" : "hub-spoke",
     headerLabel:
       typeof obj.headerLabel === "string" && obj.headerLabel.trim()
         ? obj.headerLabel
@@ -601,6 +736,7 @@ export function normalizeHubSpokeDiagram(
         ? obj.statusBadge
         : base.statusBadge,
     pillars,
+    workflowSteps,
     mobileConnectorLabel:
       typeof obj.mobileConnectorLabel === "string" && obj.mobileConnectorLabel.trim()
         ? obj.mobileConnectorLabel
@@ -625,6 +761,10 @@ export function normalizeHubSpokeDiagram(
       typeof obj.downstreamLabel === "string" && obj.downstreamLabel.trim()
         ? obj.downstreamLabel
         : base.downstreamLabel,
+    syncHighlight:
+      typeof obj.syncHighlight === "string"
+        ? obj.syncHighlight
+        : base.syncHighlight,
     downstreamModules: downstream,
     footerNote:
       typeof obj.footerNote === "string" ? obj.footerNote : base.footerNote,
@@ -634,7 +774,10 @@ export function normalizeHubSpokeDiagram(
   };
 }
 
-export function normalizeHeroConfig(raw: unknown): HrmsHeroConfig {
+export function normalizeHeroConfig(
+  raw: unknown,
+  fallbackTitle?: string
+): HrmsHeroConfig {
   if (!raw || typeof raw !== "object") return {};
   const obj = raw as HrmsHeroConfig;
   return {
@@ -653,7 +796,9 @@ export function normalizeHeroConfig(raw: unknown): HrmsHeroConfig {
     visualCardStatus: typeof obj.visualCardStatus === "string" ? obj.visualCardStatus : undefined,
     mediaSrc: typeof obj.mediaSrc === "string" ? obj.mediaSrc : undefined,
     mediaAlt: typeof obj.mediaAlt === "string" ? obj.mediaAlt : undefined,
-    diagram: obj.diagram ? normalizeHubSpokeDiagram(obj.diagram) : undefined,
+    diagram: obj.diagram
+      ? normalizeHubSpokeDiagram(obj.diagram, fallbackTitle)
+      : undefined,
     primaryCtaLabel: typeof obj.primaryCtaLabel === "string" ? obj.primaryCtaLabel : undefined,
     primaryCtaHref: typeof obj.primaryCtaHref === "string" ? obj.primaryCtaHref : undefined,
     secondaryCtaLabel: typeof obj.secondaryCtaLabel === "string" ? obj.secondaryCtaLabel : undefined,
@@ -1025,5 +1170,170 @@ export function convertStructuredToFreeformDoc(input: {
         ],
       },
     ],
+  };
+}
+
+/**
+ * Returns true when an existing module uses the legacy seeded feature-row list
+ * rather than an explicit Hero + Capability Grid Blueprint structure.
+ */
+export function isLegacyModuleLayout(
+  heroConfig: HrmsHeroConfig,
+  sections: HrmsStructuredSection[]
+): boolean {
+  const hasCapabilityGrid = sections.some(
+    (s) => s.section_type === "capability_grid"
+  );
+  const hasExplicitHeroCopy = Boolean(
+    heroConfig?.introHtml?.trim() || heroConfig?.subtitle?.trim()
+  );
+  if (hasCapabilityGrid && hasExplicitHeroCopy) return false;
+  return sections.some(
+    (s) => s.section_type === "feature" && s.media_type === "none"
+  );
+}
+
+/**
+ * Converts legacy seeded HRMS feature rows (1 intro + N capability items + outro)
+ * into explicit Blueprint hero_config, a 2x2 capability_grid section, remaining
+ * media/rich sections, and a closing_banner section.
+ */
+export function convertLegacyFeaturesToBlueprint(input: {
+  name: string;
+  tagline: string;
+  outro_text?: string | null;
+  hero_config: HrmsHeroConfig;
+  sections: HrmsStructuredSection[];
+}): {
+  hero_config: HrmsHeroConfig;
+  sections: HrmsStructuredSection[];
+} {
+  const { name, tagline, outro_text, hero_config, sections } = input;
+  const remaining: HrmsStructuredSection[] = [...sections];
+
+  let nextSubtitle = hero_config.subtitle?.trim() || "";
+  let nextIntroHtml = hero_config.introHtml?.trim() || "";
+
+  // Promote first plain-text feature into Hero if Hero copy is not yet explicit
+  if (
+    !nextIntroHtml &&
+    remaining.length > 0 &&
+    remaining[0].section_type === "feature" &&
+    remaining[0].media_type === "none"
+  ) {
+    const first = remaining.shift()!;
+    if (!nextSubtitle && first.title.trim()) {
+      nextSubtitle = first.title.trim();
+    }
+    if (first.config?.richHtml?.trim()) {
+      nextIntroHtml = first.config.richHtml;
+    } else if (first.description.trim()) {
+      nextIntroHtml = `<p>${first.description.trim()}</p>`;
+    }
+  }
+
+  if (!nextIntroHtml && tagline.trim()) {
+    nextIntroHtml = `<p>${tagline.trim()}</p>`;
+  }
+
+  const textFeatures: HrmsStructuredSection[] = [];
+  const otherSections: HrmsStructuredSection[] = [];
+  for (const s of remaining) {
+    if (
+      s.section_type === "feature" &&
+      s.media_type === "none" &&
+      !s.config?.forceSplitLayout
+    ) {
+      textFeatures.push(s);
+    } else {
+      otherSections.push(s);
+    }
+  }
+
+  const hasCapabilityGrid = otherSections.some(
+    (s) => s.section_type === "capability_grid"
+  );
+
+  const builtSections: HrmsStructuredSection[] = [];
+
+  if (!hasCapabilityGrid && textFeatures.length > 0) {
+    const cards: CapabilityCardItem[] = textFeatures.map((item, i) => ({
+      id: item.id || `bp-card-${Date.now().toString(36)}-${i}`,
+      kicker: "",
+      icon: ROTATING_BLUEPRINT_ICONS[i % ROTATING_BLUEPRINT_ICONS.length],
+      accent: ROTATING_BLUEPRINT_ACCENTS[i % ROTATING_BLUEPRINT_ACCENTS.length],
+      title: item.title,
+      description: item.description,
+      richHtml: item.config?.richHtml,
+      bullets: [],
+    }));
+
+    builtSections.push({
+      id: `bp-grid-${Date.now().toString(36)}`,
+      section_type: "capability_grid",
+      title: "",
+      subtitle: "",
+      description: "",
+      layout: "center",
+      media_type: "none",
+      media_src: "",
+      media_alt: "",
+      bg_color: "bg-white",
+      config: {
+        columns: 2,
+        cards,
+      },
+    });
+  } else {
+    builtSections.push(...textFeatures);
+  }
+
+  builtSections.push(...otherSections);
+
+  const hasClosingBanner = builtSections.some(
+    (s) => s.section_type === "closing_banner"
+  );
+  if (!hasClosingBanner) {
+    builtSections.push({
+      id: `bp-closing-${Date.now().toString(36)}`,
+      section_type: "closing_banner",
+      title: "Built for Enterprise Confidence",
+      subtitle: "",
+      description:
+        (outro_text || "").trim() ||
+        `With ${name}, your HR team gains a trusted, centralized, and future-ready foundation to manage your people.`,
+      layout: "center",
+      media_type: "none",
+      media_src: "",
+      media_alt: "",
+      bg_color: "bg-white",
+      config: {
+        eyebrow: "Built for Enterprise Confidence",
+        pills: [
+          "Single Source of Truth",
+          "Real-Time Cross-Module Sync",
+          "Audit-Ready Governance",
+        ],
+      },
+    });
+  }
+
+  const isPersonnel = name.trim().toLowerCase().includes("personnel");
+  const nextDiagram = hero_config.diagram
+    ? normalizeHubSpokeDiagram(hero_config.diagram, name)
+    : isPersonnel
+      ? { ...DEFAULT_HUB_SPOKE_DIAGRAM }
+      : createNeutralDiagramConfig(name);
+
+  return {
+    hero_config: {
+      ...hero_config,
+      eyebrow: hero_config.eyebrow?.trim() || "Kaizen HRMS Module",
+      subtitle: nextSubtitle || `Streamlined ${name}`,
+      introHtml: nextIntroHtml,
+      visualType: hero_config.visualType || "diagram",
+      diagram: nextDiagram,
+    },
+    sections: builtSections,
   };
 }

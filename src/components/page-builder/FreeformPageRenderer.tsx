@@ -12,6 +12,25 @@ import {
 } from "@/data/about-us-defaults";
 import CanvasElementContent from "./CanvasElementContent";
 
+const LIGHT_DEFAULT_SURFACES = new Set(["#FFFFFF", "#F8FAFB", "#F8FAFC"]);
+
+function resolveSectionSurfaceStyle(
+  section: FreeformSection,
+  allowBackdropThrough: boolean
+): React.CSSProperties {
+  if (section.backgroundType === "gradient") {
+    return { backgroundImage: section.backgroundGradient };
+  }
+  const color = (section.backgroundColor || "").trim().toUpperCase();
+  if (allowBackdropThrough && LIGHT_DEFAULT_SURFACES.has(color)) {
+    return {
+      backgroundColor:
+        color === "#FFFFFF" ? "rgba(255, 255, 255, 0.45)" : "transparent",
+    };
+  }
+  return { backgroundColor: section.backgroundColor };
+}
+
 function ScaledStageSection({
   section,
   breakpoint,
@@ -19,6 +38,7 @@ function ScaledStageSection({
   sectionIndex,
   tokenCtx,
   suppressH1,
+  allowBackdropThrough,
 }: {
   section: FreeformSection;
   breakpoint: Breakpoint;
@@ -26,6 +46,7 @@ function ScaledStageSection({
   sectionIndex: number;
   tokenCtx: DynamicTokenContext;
   suppressH1: boolean;
+  allowBackdropThrough: boolean;
 }) {
   const outerRef = useRef<HTMLElement>(null);
   const [scale, setScale] = useState(1);
@@ -61,10 +82,10 @@ function ScaledStageSection({
     .filter((el) => !el[breakpoint].hidden)
     .sort((a, b) => a.zIndex - b.zIndex);
 
-  const backgroundStyle: React.CSSProperties =
-    section.backgroundType === "gradient"
-      ? { backgroundImage: section.backgroundGradient }
-      : { backgroundColor: section.backgroundColor };
+  const backgroundStyle = resolveSectionSurfaceStyle(
+    section,
+    allowBackdropThrough
+  );
 
   return (
     <section
@@ -169,16 +190,20 @@ export default function FreeformPageRenderer({
             sectionIndex={idx}
             tokenCtx={tokenCtx}
             suppressH1={false}
+            allowBackdropThrough={false}
           />
         ))}
       </div>
     );
   }
 
+  const pageSurface = (doc.pageBgColor || "").trim().toUpperCase();
+  const isDefaultLightPage = LIGHT_DEFAULT_SURFACES.has(pageSurface);
+
   return (
     <div
       className="w-full overflow-x-clip"
-      style={{ backgroundColor: doc.pageBgColor }}
+      style={isDefaultLightPage ? undefined : { backgroundColor: doc.pageBgColor }}
     >
       {/* Desktop & Tablet Freeform Stage (>= 768px) */}
       <div className="hidden md:block">
@@ -191,6 +216,7 @@ export default function FreeformPageRenderer({
             sectionIndex={idx}
             tokenCtx={tokenCtx}
             suppressH1={false}
+            allowBackdropThrough={isDefaultLightPage}
           />
         ))}
       </div>
@@ -206,6 +232,7 @@ export default function FreeformPageRenderer({
             sectionIndex={idx}
             tokenCtx={tokenCtx}
             suppressH1={true}
+            allowBackdropThrough={isDefaultLightPage}
           />
         ))}
       </div>

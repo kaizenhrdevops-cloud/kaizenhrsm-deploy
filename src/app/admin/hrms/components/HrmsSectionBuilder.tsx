@@ -40,20 +40,17 @@ import {
   X,
 } from "lucide-react";
 import {
-  CARD_ACCENT_STYLES,
-  DEFAULT_HUB_SPOKE_DIAGRAM,
-  type CapabilityCardItem,
+  createNeutralDiagramConfig,
   type FaqItem,
-  type HrmsCardAccent,
   type HrmsSectionConfig,
   type HrmsSectionType,
   type HrmsStructuredSection,
   type StatCardItem,
 } from "@/lib/hrms-template-schema";
-import { HRMS_ICON_NAMES, resolveHrmsIcon } from "@/lib/hrms-icons";
 import BannerImageEditor from "@/components/admin/BannerImageEditor";
 import { SECTION_RATIOS } from "@/lib/image-ratios";
 import { DiagramEditor } from "./HrmsThemeAndDiagramControls";
+import HrmsCapabilityGridEditor from "./HrmsCapabilityGridEditor";
 
 const UnifiedRichTextEditor = dynamic(
   () => import("@/components/admin/UnifiedRichTextEditor"),
@@ -147,15 +144,27 @@ export function createEmptySection(
           cards: [
             {
               id: makeLocalId("card"), icon: "Users", accent: "blue",
-              title: "Centralized Capability",
+              title: "Core Workflow Automation",
               description: "Describe how this capability simplifies work for HR teams.",
-              bullets: ["First measurable outcome or workflow benefit", "Second compliance or cross-module sync advantage"],
+              bullets: ["First measurable outcome or workflow benefit", "Second cross-module integration advantage"],
             },
             {
               id: makeLocalId("card"), icon: "Shield", accent: "amber",
-              title: "Smarter Compliance",
+              title: "Policy & Compliance Ready",
               description: "Highlight built-in policy enforcement and audit readiness.",
-              bullets: ["Malaysian statutory rules built in", "Eliminates duplicate manual data entry"],
+              bullets: ["Consistent policy enforcement across teams", "Eliminates duplicate manual data entry"],
+            },
+            {
+              id: makeLocalId("card"), icon: "TrendingUp", accent: "indigo",
+              title: "Scalable Across Departments",
+              description: "Explain how this feature grows with branches, roles, and teams.",
+              bullets: ["Multi-branch and multi-department support", "Configurable rules without manual workarounds"],
+            },
+            {
+              id: makeLocalId("card"), icon: "Layers", accent: "sky",
+              title: "Connected HR Ecosystem",
+              description: "Show how updates sync seamlessly with Personnel Hub and Payroll.",
+              bullets: ["Real-time cross-module synchronization", "Clear reporting and audit visibility"],
             },
           ],
         },
@@ -182,7 +191,7 @@ export function createEmptySection(
         description: "",
         layout: "center", media_type: "none", media_src: "", media_alt: "",
         bg_color: "bg-white",
-        config: { diagram: { ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: (moduleName || "HRMS MODULE").toUpperCase() } },
+        config: { diagram: createNeutralDiagramConfig(moduleName) },
       };
     case "stats_strip":
       return {
@@ -322,122 +331,40 @@ function SortableSectionCard({
       {isExpanded && (
         <div className="p-5 space-y-5">
           {section.section_type === "capability_grid" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Optional Section Eyebrow</span>
-                  <input type="text" value={section.config.eyebrow || ""} onChange={(e) => patchConfig({ eyebrow: e.target.value })} placeholder="Optional" className={INPUT_CLS} />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Optional Section Heading</span>
-                  <input type="text" value={section.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Leave empty for clean Personnel Hub grid" className={INPUT_CLS} />
-                </label>
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Columns on Desktop</span>
-                  <select value={section.config.columns || 2} onChange={(e) => patchConfig({ columns: Number(e.target.value) as 2 | 3 | 4 })} className={INPUT_CLS}>
-                    <option value={2}>2 Columns (Personnel Hub 2x2)</option>
-                    <option value={3}>3 Columns</option>
-                    <option value={4}>4 Columns</option>
-                  </select>
-                </label>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Capability Cards ({section.config.cards?.length || 0})</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextCard: CapabilityCardItem = {
-                        id: makeLocalId("card"), icon: "Sparkles", accent: "blue",
-                        title: "New Capability", description: "Describe the key benefit here.",
-                        bullets: ["Key highlight point"],
-                      };
-                      patchConfig({ cards: [...(section.config.cards || []), nextCard] });
-                    }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 cursor-pointer"
-                  >
-                    <Plus size={14} /> Add Card
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {(section.config.cards || []).map((card, cIdx) => {
-                    const CardIcon = resolveHrmsIcon(card.icon);
-                    const updateCard = (p: Partial<CapabilityCardItem>) => {
-                      const next = (section.config.cards || []).map((item, i) => (i === cIdx ? { ...item, ...p } : item));
-                      patchConfig({ cards: next });
-                    };
-                    return (
-                      <div key={card.id || cIdx} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-4 space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-blue-600"><CardIcon size={16} /></span>
-                            <span className="text-xs font-bold text-slate-700 dark:text-slate-200">Card {cIdx + 1}</span>
-                          </div>
-                          <button type="button" onClick={() => patchConfig({ cards: (section.config.cards || []).filter((_, i) => i !== cIdx) })} className="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded cursor-pointer" title="Delete card"><Trash2 size={14} /></button>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-2">
-                          <label className="block space-y-1">
-                            <span className="text-[11px] font-medium text-slate-500">Icon (Lucide name)</span>
-                            <input type="text" list="hrms-section-icons" value={card.icon} onChange={(e) => updateCard({ icon: e.target.value })} placeholder="Users" className={INPUT_CLS} />
-                          </label>
-                          <label className="block space-y-1">
-                            <span className="text-[11px] font-medium text-slate-500">Accent Color</span>
-                            <select value={card.accent} onChange={(e) => updateCard({ accent: e.target.value as HrmsCardAccent })} className={INPUT_CLS}>
-                              {Object.entries(CARD_ACCENT_STYLES).map(([key, st]) => (
-                                <option key={key} value={key}>{st.label}</option>
-                              ))}
-                            </select>
-                          </label>
-                        </div>
-
-                        <input
-                          type="text"
-                          value={card.kicker || ""}
-                          onChange={(e) => updateCard({ kicker: e.target.value })}
-                          placeholder="Top-right tag e.g. UNIFIED PROFILE"
-                          className={INPUT_CLS}
-                        />
-                        <input type="text" value={card.title} onChange={(e) => updateCard({ title: e.target.value })} placeholder="Card heading" className={INPUT_CLS} />
-                        <textarea rows={3} value={card.description} onChange={(e) => updateCard({ description: e.target.value })} placeholder="Card description..." className={INPUT_CLS} />
-
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-medium text-slate-500">Bullet Points</span>
-                            <button type="button" onClick={() => updateCard({ bullets: [...(card.bullets || []), ""] })} className="text-[11px] font-semibold text-blue-600 hover:underline cursor-pointer">+ Add Bullet</button>
-                          </div>
-                          {(card.bullets || []).map((b, bIdx) => (
-                            <div key={bIdx} className="flex items-center gap-1.5">
-                              <input
-                                type="text"
-                                value={b}
-                                onChange={(e) => {
-                                  const nextBullets = [...(card.bullets || [])];
-                                  nextBullets[bIdx] = e.target.value;
-                                  updateCard({ bullets: nextBullets });
-                                }}
-                                placeholder="Highlight bullet..."
-                                className={INPUT_CLS}
-                              />
-                              <button type="button" onClick={() => updateCard({ bullets: (card.bullets || []).filter((_, i) => i !== bIdx) })} className="p-1.5 text-slate-400 hover:text-red-500 cursor-pointer"><X size={14} /></button>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <HrmsCapabilityGridEditor
+              eyebrow={section.config.eyebrow}
+              sectionHeading={section.title}
+              columns={section.config.columns || 2}
+              cards={section.config.cards || []}
+              onChange={(patchObj) => {
+                const nextSection: HrmsStructuredSection = {
+                  ...section,
+                  ...(patchObj.sectionHeading !== undefined
+                    ? { title: patchObj.sectionHeading }
+                    : {}),
+                  config: {
+                    ...section.config,
+                    ...(patchObj.eyebrow !== undefined
+                      ? { eyebrow: patchObj.eyebrow }
+                      : {}),
+                    ...(patchObj.columns !== undefined
+                      ? { columns: patchObj.columns }
+                      : {}),
+                    ...(patchObj.cards !== undefined
+                      ? { cards: patchObj.cards }
+                      : {}),
+                  },
+                };
+                onChange(nextSection);
+              }}
+            />
           )}
 
           {section.section_type === "feature" && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Eyebrow Label (Optional)</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Section Tag (Optional)</span>
                   <input type="text" value={section.config.eyebrow || ""} onChange={(e) => patchConfig({ eyebrow: e.target.value })} placeholder="e.g. AUTOMATION" className={INPUT_CLS} />
                 </label>
                 <label className="block space-y-1">
@@ -534,7 +461,7 @@ function SortableSectionCard({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Eyebrow Label</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Banner Tag</span>
                   <input type="text" value={section.config.eyebrow || section.title} onChange={(e) => onChange({ ...section, title: e.target.value, config: { ...section.config, eyebrow: e.target.value } })} placeholder="Built for Enterprise Confidence" className={INPUT_CLS} />
                 </label>
                 <label className="block space-y-1">
@@ -549,7 +476,7 @@ function SortableSectionCard({
               </label>
 
               <div className="space-y-2">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 block">Right-Side Trust Pills</span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 block">Highlight Trust Pills</span>
                 <div className="flex flex-wrap gap-1.5">
                   {(section.config.pills || []).map((pill, pIdx) => (
                     <span key={pIdx} className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200">
@@ -668,7 +595,7 @@ function SortableSectionCard({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Eyebrow (Optional)</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Section Tag (Optional)</span>
                   <input type="text" value={section.config.eyebrow || ""} onChange={(e) => patchConfig({ eyebrow: e.target.value })} className={INPUT_CLS} />
                 </label>
                 <label className="block space-y-1">
@@ -693,10 +620,20 @@ export default function HrmsSectionBuilder({
   sections,
   moduleName,
   onChange,
+  excludeTypes = [],
+  heading = "Content Sections",
+  subtitle = "Drag handles to reorder. Add Capability cards, feature media blocks, tables, FAQs, or closing banners.",
+  addButtonLabel = "Add Section",
+  emptyMessage = "No extra sections yet.",
 }: {
   sections: HrmsStructuredSection[];
   moduleName?: string;
   onChange: (next: HrmsStructuredSection[]) => void;
+  excludeTypes?: HrmsSectionType[];
+  heading?: string;
+  subtitle?: string;
+  addButtonLabel?: string;
+  emptyMessage?: string;
 }) {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
     const first = sections[0]?.id;
@@ -711,6 +648,9 @@ export default function HrmsSectionBuilder({
   );
 
   const safeSections = sections.map((s, idx) => (s.id ? s : { ...s, id: `sec-stable-${idx}` }));
+  const availableTypes = (Object.keys(SECTION_TYPE_META) as HrmsSectionType[]).filter(
+    (t) => !excludeTypes.includes(t)
+  );
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -740,15 +680,11 @@ export default function HrmsSectionBuilder({
 
   return (
     <div className="space-y-4">
-      <datalist id="hrms-section-icons">
-        {HRMS_ICON_NAMES.map((name) => (<option key={name} value={name} />))}
-      </datalist>
-
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">Content Sections ({safeSections.length})</h3>
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">{heading} ({safeSections.length})</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Drag handles to reorder. Add Personnel Hub capability grids, split media features, tables, FAQs, or closing banners.
+            {subtitle}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -765,7 +701,7 @@ export default function HrmsSectionBuilder({
             </button>
           )}
           <button type="button" onClick={() => setShowAddMenu((v) => !v)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer">
-            <Plus size={15} /> Add Section
+            <Plus size={15} /> {addButtonLabel}
           </button>
         </div>
       </div>
@@ -777,7 +713,7 @@ export default function HrmsSectionBuilder({
             <button type="button" onClick={() => setShowAddMenu(false)} className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"><X size={15} /></button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {(Object.keys(SECTION_TYPE_META) as HrmsSectionType[]).map((type) => {
+            {availableTypes.map((type) => {
               const m = SECTION_TYPE_META[type];
               const Icon = m.icon;
               return (
@@ -795,9 +731,9 @@ export default function HrmsSectionBuilder({
       )}
 
       {safeSections.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">No content sections yet</p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Click &quot;Add Section&quot; above to add Capability Pillar cards, Feature Media blocks, Diagrams, Tables, or a Closing Enterprise Banner.</p>
+        <div className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-8 text-center space-y-1.5">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">{emptyMessage}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Click &quot;{addButtonLabel}&quot; above if this module needs screenshots, comparison tables, stats, or FAQs.</p>
         </div>
       ) : (
         <DndContext id="hrms-sections-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

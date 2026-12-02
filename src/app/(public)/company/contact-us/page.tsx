@@ -37,8 +37,7 @@ const ContactUsPage = () => {
   });
 
   return (
-    // CHANGED: page background is now brand #F8FAFB
-    <div className="min-h-screen bg-[#F8FAFB]">
+    <div className="min-h-screen">
       <Navbar />
 
       <main>

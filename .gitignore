@@ -43,3 +43,8 @@ next-env.d.ts
 
 # summary git files
 all_commits_summary.txt
+
+# txt and sh files
+*.txt
+*.sh
+

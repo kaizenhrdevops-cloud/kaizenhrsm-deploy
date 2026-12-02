@@ -8,6 +8,7 @@ import { PUBLIC_HRMS_TAG } from "@/lib/cache-tags";
 import {
   DEFAULT_HUB_SPOKE_DIAGRAM,
   convertStructuredToFreeformDoc,
+  createNeutralDiagramConfig,
   normalizeHeroConfig,
   normalizeSectionConfig,
   normalizeTemplateRow,
@@ -61,6 +62,12 @@ export type HrmsModuleInput = {
   freeform_doc: FreeformDocument | null;
 };
 
+export type HrmsDraftSnapshot = {
+  moduleData: HrmsModuleInput;
+  features: HrmsFeatureInput[];
+  savedAt: string;
+};
+
 export type HrmsModuleListItem = {
   slug: string;
   name: string;
@@ -76,7 +83,38 @@ export type HrmsModuleListItem = {
   template_id: string | null;
   template_name: string | null;
   use_custom_theme: boolean;
+  has_unpublished_changes: boolean;
+  last_autosaved_at: string | null;
 };
+
+async function logHrmsAudit(
+  adminId: string,
+  action: string,
+  details: { [key: string]: Json | undefined }
+) {
+  try {
+    const adminClient = getServiceClient();
+    await adminClient.from("admin_audit_log").insert({
+      admin_id: adminId,
+      action,
+      details,
+    });
+  } catch (err) {
+    console.error("Failed to log HRMS audit:", err);
+  }
+}
+
+function revalidateHrmsPaths(slug?: string, previousSlug?: string) {
+  revalidateTag(PUBLIC_HRMS_TAG);
+  revalidatePath("/admin/hrms");
+  revalidatePath("/admin/hrms/templates");
+  if (slug) revalidatePath(`/hrms/${slug}`);
+  if (previousSlug && previousSlug !== slug) {
+    revalidatePath(`/hrms/${previousSlug}`);
+  }
+  revalidatePath("/hrms", "layout");
+  revalidatePath("/api/hrms-nav");
+}
 
 async function requireStaff() {
   const supabase = await createClient();
@@ -156,6 +194,9 @@ export async function getHrmsModules(): Promise<{
         template_id: tid,
         template_name: tid ? templateNameMap.get(tid) ?? null : null,
         use_custom_theme: Boolean(row.use_custom_theme),
+        has_unpublished_changes: Boolean(row.has_unpublished_changes),
+        last_autosaved_at:
+          typeof row.last_autosaved_at === "string" ? row.last_autosaved_at : null,
       };
     }),
     message: "ok",
@@ -166,8 +207,8 @@ export async function reorderHrmsModules(orderedSlugs: string[]): Promise<{
   success: boolean;
   message: string;
 }> {
-  const { error } = await requireStaff();
-  if (error) return { success: false, message: error };
+  const { user, error } = await requireStaff();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
 
   if (!Array.isArray(orderedSlugs) || orderedSlugs.length === 0) {
     return { success: false, message: "Invalid module order." };
@@ -185,11 +226,13 @@ export async function reorderHrmsModules(orderedSlugs: string[]): Promise<{
     .from("system_settings")
     .upsert({ key: "hrms_module_order", value: orderedSlugs }, { onConflict: "key" });
 
-  revalidateTag(PUBLIC_HRMS_TAG);
-  revalidatePath("/admin/hrms");
-  revalidatePath("/api/hrms-nav");
+  await logHrmsAudit(user.id, "hrms_module.reorder", {
+    message: `Reordered ${orderedSlugs.length} HRMS modules in navbar`,
+    order: orderedSlugs,
+  });
+
+  revalidateHrmsPaths();
   revalidatePath("/", "layout");
-  revalidatePath("/hrms", "layout");
 
   return { success: true, message: "Module order saved successfully." };
 }
@@ -235,8 +278,8 @@ export async function createHrmsModule(
   const cleanName = name.trim();
   if (!cleanName) return { success: false, message: "Name is required." };
 
-  const { error } = await requireStaff();
-  if (error) return { success: false, message: error };
+  const { user, error } = await requireStaff();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
 
   const adminClient = getServiceClient();
 
@@ -272,18 +315,33 @@ export async function createHrmsModule(
     .maybeSingle();
   const nextOrder = typeof lastRow?.order_index === "number" ? lastRow.order_index + 1 : 0;
 
+  const isPersonnel = cleanSlug === "personnel-hub";
+  const neutralDiagram = isPersonnel
+    ? { ...DEFAULT_HUB_SPOKE_DIAGRAM }
+    : createNeutralDiagramConfig(cleanName);
+
   const initialHero: HrmsHeroConfig = chosenTemplate
     ? {
         ...chosenTemplate.hero_defaults,
+        eyebrow:
+          !isPersonnel &&
+          chosenTemplate.hero_defaults.eyebrow === "Core HR Foundation"
+            ? "Kaizen HRMS Module"
+            : chosenTemplate.hero_defaults.eyebrow || "Kaizen HRMS Module",
+        subtitle:
+          !isPersonnel &&
+          chosenTemplate.hero_defaults.subtitle === "The Core of Your HR System"
+            ? `Streamlined ${cleanName}`
+            : chosenTemplate.hero_defaults.subtitle || `Streamlined ${cleanName}`,
         diagram: chosenTemplate.hero_defaults.diagram
-          ? { ...chosenTemplate.hero_defaults.diagram, hubTitle: cleanName.toUpperCase() }
-          : { ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: cleanName.toUpperCase() },
+          ? { ...chosenTemplate.hero_defaults.diagram, hubTitle: cleanName }
+          : neutralDiagram,
       }
     : {
-        eyebrow: "Core HR Foundation",
-        subtitle: "Enterprise HRMS Module",
+        eyebrow: "Kaizen HRMS Module",
+        subtitle: `Streamlined ${cleanName}`,
         visualType: "diagram",
-        diagram: { ...DEFAULT_HUB_SPOKE_DIAGRAM, hubTitle: cleanName.toUpperCase() },
+        diagram: neutralDiagram,
       };
 
   const initialFreeform: FreeformDocument | null =
@@ -370,17 +428,20 @@ export async function createHrmsModule(
     // ignore
   }
 
-  revalidateTag(PUBLIC_HRMS_TAG);
-  revalidatePath("/admin/hrms");
-  revalidatePath("/admin/hrms/templates");
-  revalidatePath("/api/hrms-nav");
+  await logHrmsAudit(user.id, "hrms_module.create", {
+    message: `Created draft HRMS module "${cleanName}" (/hrms/${cleanSlug})`,
+    slug: cleanSlug,
+  });
+
+  revalidateHrmsPaths(cleanSlug);
   return { success: true, message: "Module created.", slug: cleanSlug };
 }
 
 export async function saveHrmsModule(
   originalSlug: string,
   moduleData: HrmsModuleInput,
-  features: HrmsFeatureInput[]
+  features: HrmsFeatureInput[],
+  options?: { auditAction?: "hrms_module.update" | "hrms_module.publish" }
 ) {
   const cleanSlug = moduleData.slug.trim().toLowerCase();
   if (!/^[a-z0-9-]+$/.test(cleanSlug)) {
@@ -388,8 +449,8 @@ export async function saveHrmsModule(
   }
   if (!moduleData.name.trim()) return { success: false, message: "Name is required." };
 
-  const { error } = await requireStaff();
-  if (error) return { success: false, message: error };
+  const { user, error } = await requireStaff();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
 
   const adminClient = getServiceClient();
 
@@ -410,7 +471,7 @@ export async function saveHrmsModule(
   const cleanCustomTheme = moduleData.custom_theme
     ? normalizeTemplateTheme(moduleData.custom_theme)
     : null;
-  const cleanHeroConfig = normalizeHeroConfig(moduleData.hero_config);
+  const cleanHeroConfig = normalizeHeroConfig(moduleData.hero_config, moduleData.name);
   const cleanFreeformDoc = moduleData.freeform_doc
     ? normalizeFreeformDocument(moduleData.freeform_doc)
     : null;
@@ -486,6 +547,20 @@ export async function saveHrmsModule(
     }
   }
 
+  // Clear any pending draft staging after a live/draft save (safe pre-migration).
+  try {
+    await adminClient
+      .from("hrms_modules")
+      .update({
+        draft_snapshot: null,
+        has_unpublished_changes: false,
+        last_autosaved_at: new Date().toISOString(),
+      })
+      .eq("slug", cleanSlug);
+  } catch {
+    // pre-migration safe
+  }
+
   if (originalSlug !== cleanSlug) {
     try {
       const { data: orderSetting } = await adminClient
@@ -519,19 +594,155 @@ export async function saveHrmsModule(
     }
   }
 
-  revalidateTag(PUBLIC_HRMS_TAG);
-  revalidatePath("/admin/hrms");
-  revalidatePath("/admin/hrms/templates");
-  revalidatePath(`/hrms/${cleanSlug}`);
-  if (originalSlug !== cleanSlug) revalidatePath(`/hrms/${originalSlug}`);
-  revalidatePath("/hrms", "layout");
-  revalidatePath("/api/hrms-nav");
+  const auditAction =
+    options?.auditAction ||
+    (moduleData.status === "published" ? "hrms_module.publish" : "hrms_module.update");
+  await logHrmsAudit(user.id, auditAction, {
+    message: `${auditAction === "hrms_module.publish" ? "Published" : "Saved draft for"} HRMS module "${moduleData.name.trim()}" (/hrms/${cleanSlug})`,
+    slug: cleanSlug,
+    status: moduleData.status,
+  });
+
+  revalidateHrmsPaths(cleanSlug, originalSlug);
   return { success: true, message: "Module saved.", slug: cleanSlug };
 }
 
+/**
+ * Autosaves or manually stages a draft without overwriting the live published page.
+ */
+export async function autoSaveHrmsModuleDraft(
+  originalSlug: string,
+  moduleData: HrmsModuleInput,
+  features: HrmsFeatureInput[]
+): Promise<{
+  success: boolean;
+  stagedOnServer: boolean;
+  savedAt?: string;
+  message?: string;
+}> {
+  const { user, error } = await requireStaff();
+  if (error || !user) {
+    return { success: false, stagedOnServer: false, message: error || "Unauthorized" };
+  }
+
+  const cleanSlug = moduleData.slug.trim().toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(cleanSlug) || !moduleData.name.trim()) {
+    return { success: false, stagedOnServer: false, message: "Invalid slug or name." };
+  }
+
+  const adminClient = getServiceClient();
+  const { data: currentRow } = await adminClient
+    .from("hrms_modules")
+    .select("status")
+    .eq("slug", originalSlug)
+    .maybeSingle();
+
+  const savedAt = new Date().toISOString();
+
+  if (currentRow?.status !== "published" && originalSlug === cleanSlug) {
+    const res = await saveHrmsModule(
+      originalSlug,
+      { ...moduleData, status: "draft" },
+      features,
+      { auditAction: "hrms_module.update" }
+    );
+    return {
+      success: res.success,
+      stagedOnServer: res.success,
+      savedAt,
+      message: res.message,
+    };
+  }
+
+  const snapshot: HrmsDraftSnapshot = {
+    moduleData: {
+      ...moduleData,
+      hero_config: normalizeHeroConfig(moduleData.hero_config, moduleData.name),
+      custom_theme: moduleData.custom_theme
+        ? normalizeTemplateTheme(moduleData.custom_theme)
+        : null,
+      freeform_doc: moduleData.freeform_doc
+        ? normalizeFreeformDocument(moduleData.freeform_doc)
+        : null,
+    },
+    features: features.map((f, idx) => ({
+      ...f,
+      config: normalizeSectionConfig(f.config),
+      order_index: idx,
+    })) as HrmsFeatureInput[],
+    savedAt,
+  };
+
+  const { error: stageErr } = await adminClient
+    .from("hrms_modules")
+    .update({
+      draft_snapshot: snapshot as unknown as Json,
+      has_unpublished_changes: true,
+      last_autosaved_at: savedAt,
+    })
+    .eq("slug", originalSlug);
+
+  if (stageErr) {
+    if (/draft_snapshot|has_unpublished_changes|last_autosaved_at/i.test(stageErr.message)) {
+      return {
+        success: true,
+        stagedOnServer: false,
+        savedAt,
+        message: "Draft staging column pending migration.",
+      };
+    }
+    return { success: false, stagedOnServer: false, message: stageErr.message };
+  }
+
+  revalidatePath("/admin/hrms");
+  revalidatePath(`/admin/hrms/${originalSlug}`);
+  return { success: true, stagedOnServer: true, savedAt };
+}
+
+export async function discardHrmsModuleDraft(slug: string): Promise<{
+  success: boolean;
+  message: string;
+}> {
+  const { user, error } = await requireStaff();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
+
+  const adminClient = getServiceClient();
+  const { error: updErr } = await adminClient
+    .from("hrms_modules")
+    .update({
+      draft_snapshot: null,
+      has_unpublished_changes: false,
+    })
+    .eq("slug", slug);
+
+  if (updErr) return { success: false, message: updErr.message };
+
+  await logHrmsAudit(user.id, "hrms_module.update", {
+    message: `Discarded unpublished draft changes for /hrms/${slug}`,
+    slug,
+  });
+
+  revalidatePath("/admin/hrms");
+  revalidatePath(`/admin/hrms/${slug}`);
+  return { success: true, message: "Unpublished draft discarded." };
+}
+
+export async function publishHrmsModule(
+  originalSlug: string,
+  moduleData: HrmsModuleInput,
+  features: HrmsFeatureInput[]
+) {
+  return saveHrmsModule(
+    originalSlug,
+    { ...moduleData, status: "published" },
+    features,
+    { auditAction: "hrms_module.publish" }
+  );
+}
+
 export async function deleteHrmsModule(slug: string) {
-  const { error } = await requireStaff();
-  if (error) return { success: false, message: error };
+  const { user, error } = await requireStaff();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
 
   const adminClient = getServiceClient();
   const { error: delError } = await adminClient
@@ -562,11 +773,11 @@ export async function deleteHrmsModule(slug: string) {
     // ignore
   }
 
-  revalidateTag(PUBLIC_HRMS_TAG);
-  revalidatePath("/admin/hrms");
-  revalidatePath("/admin/hrms/templates");
-  revalidatePath(`/hrms/${slug}`);
-  revalidatePath("/hrms", "layout");
-  revalidatePath("/api/hrms-nav");
+  await logHrmsAudit(user.id, "hrms_module.delete", {
+    message: `Deleted HRMS module /hrms/${slug}`,
+    slug,
+  });
+
+  revalidateHrmsPaths(slug);
   return { success: true, message: "Module deleted." };
 }

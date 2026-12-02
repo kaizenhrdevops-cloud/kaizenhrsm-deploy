@@ -8,6 +8,7 @@ type StepIndicatorProps = {
   totalSteps: number;
   steps: string[];
   setStep: (step: number) => void;
+  title?: string;
   // Furthest step the user has reached — every step up to here is
   // clickable (visited), so an accidental jump to Step 1 never traps them.
   maxReachableStep?: number;
@@ -18,6 +19,7 @@ export default function StepIndicator({
   steps,
   setStep,
   totalSteps,
+  title = "Create Post",
   maxReachableStep,
 }: StepIndicatorProps) {
   const progressPercentage = ((currentStep - 1) / (totalSteps - 1)) * 100;
@@ -28,7 +30,7 @@ export default function StepIndicator({
       {/* Progress Text */}
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-          Create Post
+          {title}
         </h2>
         <span className="text-sm text-gray-500 dark:text-gray-400">
           Step {currentStep} of {totalSteps}

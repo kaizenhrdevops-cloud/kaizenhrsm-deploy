@@ -304,22 +304,28 @@ export default function TemplatesListClient({
                     )}
 
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
-                        Hero · {tpl.theme.heroStyle}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
-                        Font · {tpl.theme.fontFamily}
-                      </span>
-                      {tpl.mode === "structured" && (
-                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
-                          {tpl.starter_sections.length} starter section
-                          {tpl.starter_sections.length === 1 ? "" : "s"}
+                      {tpl.mode === "structured" ? (
+                        <>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                            Hero · {tpl.theme.heroStyle}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                            Font · {tpl.theme.fontFamily}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                            {tpl.starter_sections.length} starter section
+                            {tpl.starter_sections.length === 1 ? "" : "s"}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 font-medium">
+                            Live-linked theme · {tpl.usage_count ?? 0} module
+                            {(tpl.usage_count ?? 0) === 1 ? "" : "s"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium">
+                          Copied on create ({tpl.freeform_doc?.sections.length ?? 0} canvas sections)
                         </span>
                       )}
-                      <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 font-medium">
-                        Live-linked · {tpl.usage_count ?? 0} module
-                        {(tpl.usage_count ?? 0) === 1 ? "" : "s"}
-                      </span>
                     </div>
                   </div>
                 </div>
