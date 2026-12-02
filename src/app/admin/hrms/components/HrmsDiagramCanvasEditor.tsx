@@ -380,10 +380,12 @@ export default function HrmsDiagramCanvasEditor({
   useEffect(() => {
     const inner = cardInnerRef.current;
     if (!inner || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver((entries) => {
-      const h = entries[0]?.contentRect?.height;
-      if (h && h > 50) setCardHeightPx(Math.ceil(h));
-    });
+    const measure = () => {
+      const h = inner.offsetHeight;
+      if (h > 50) setCardHeightPx(Math.ceil(h));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(inner);
     return () => ro.disconnect();
   }, []);
@@ -806,7 +808,7 @@ export default function HrmsDiagramCanvasEditor({
 
   const commitNewChip = () => {
     const clean = newChipText.trim();
-    if (clean && normalized.downstreamModules.length < 6) {
+    if (clean) {
       commitCanvasPatch({
         downstreamModules: [...normalized.downstreamModules, clean],
       });
@@ -966,7 +968,7 @@ export default function HrmsDiagramCanvasEditor({
             style={{
               width: Math.round(CARD_OUTER_WIDTH * stageScale),
               height:
-                cardHeightPx !== null
+                stageScale < 1 && cardHeightPx !== null
                   ? Math.round(cardHeightPx * stageScale)
                   : undefined,
             }}
@@ -979,7 +981,7 @@ export default function HrmsDiagramCanvasEditor({
                 transformOrigin: "top left",
                 backgroundColor: canvasBgColor,
               }}
-              className="p-4"
+              className="p-4 pb-6"
             >
               {/* Optional Card Top Header */}
               {showHeader && (
@@ -1220,18 +1222,13 @@ export default function HrmsDiagramCanvasEditor({
                   )}
                 </svg>
 
-                {/* Empty Canvas Prompt */}
+                {/* Empty Canvas Hint (editor-only, disappears once you add a block or arrow) */}
                 {nodes.length === 0 && connectors.length === 0 && (
                   <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-                    <div className="rounded-xl border border-dashed border-slate-300 bg-white/90 px-5 py-4 text-center shadow-xs">
-                      <p className="text-xs font-bold text-slate-700">
-                        Empty Diagram Canvas
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-500">
-                        Click <strong>+ Card</strong>, <strong>+ Hub</strong>, <strong>+ Pill</strong>,{" "}
-                        <strong>+ Text</strong>, or <strong>Draw Arrow</strong> above to create your custom diagram, or load a preset.
-                      </p>
-                    </div>
+                    <p className="text-center text-[11px] font-medium text-slate-400">
+                      Blank diagram area — click <strong>+ Card</strong>, <strong>+ Hub</strong>, <strong>+ Pill</strong>,{" "}
+                      <strong>+ Text</strong>, or <strong>Draw Arrow</strong> in the toolbar above.
+                    </p>
                   </div>
                 )}
 
@@ -1532,7 +1529,7 @@ export default function HrmsDiagramCanvasEditor({
                       className="text-[11px] font-semibold text-blue-600 text-right bg-transparent border border-transparent hover:border-blue-300 focus:border-blue-500 rounded px-1 py-0.5 focus:outline-none"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5 pb-1">
                     {normalized.downstreamModules.map((mod, idx) => (
                       <span
                         key={idx}
@@ -1554,54 +1551,52 @@ export default function HrmsDiagramCanvasEditor({
                           style={{ width: `${Math.max(4, mod.length + 1)}ch` }}
                           className="bg-transparent focus:outline-none"
                         />
-                        {normalized.downstreamModules.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              commitCanvasPatch({
-                                downstreamModules: normalized.downstreamModules.filter(
-                                  (_, i) => i !== idx
-                                ),
-                              })
-                            }
-                            className="p-0.5 text-slate-400 hover:text-red-500 cursor-pointer"
-                          >
-                            <X size={11} />
-                          </button>
-                        )}
-                      </span>
-                    ))}
-                    {normalized.downstreamModules.length < 6 &&
-                      (addingChip ? (
-                        <span className="inline-flex items-center rounded-lg border border-blue-300 bg-white px-2 py-0.5">
-                          <input
-                            type="text"
-                            autoFocus
-                            value={newChipText}
-                            onChange={(e) => setNewChipText(e.target.value)}
-                            onBlur={commitNewChip}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                commitNewChip();
-                              } else if (e.key === "Escape") {
-                                setAddingChip(false);
-                                setNewChipText("");
-                              }
-                            }}
-                            placeholder="Module..."
-                            className="w-20 text-xs focus:outline-none"
-                          />
-                        </span>
-                      ) : (
                         <button
                           type="button"
-                          onClick={() => setAddingChip(true)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:border-blue-400 hover:text-blue-600 cursor-pointer"
+                          onClick={() =>
+                            commitCanvasPatch({
+                              downstreamModules: normalized.downstreamModules.filter(
+                                (_, i) => i !== idx
+                              ),
+                            })
+                          }
+                          title={`Remove ${mod}`}
+                          className="p-0.5 text-slate-400 hover:text-red-500 cursor-pointer"
                         >
-                          <Plus size={11} /> Add
+                          <X size={11} />
                         </button>
-                      ))}
+                      </span>
+                    ))}
+                    {addingChip ? (
+                      <span className="inline-flex items-center rounded-lg border border-blue-400 bg-white px-2.5 py-1 shadow-xs">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={newChipText}
+                          onChange={(e) => setNewChipText(e.target.value)}
+                          onBlur={commitNewChip}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              commitNewChip();
+                            } else if (e.key === "Escape") {
+                              setAddingChip(false);
+                              setNewChipText("");
+                            }
+                          }}
+                          placeholder="Add keyword..."
+                          className="w-24 text-xs text-slate-800 focus:outline-none"
+                        />
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAddingChip(true)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:border-blue-500 hover:bg-blue-50/60 hover:text-blue-700 cursor-pointer transition-colors"
+                      >
+                        <Plus size={12} /> Add
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

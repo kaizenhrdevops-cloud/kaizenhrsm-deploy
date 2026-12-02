@@ -1159,12 +1159,9 @@ export function normalizeHubSpokeDiagram(
         }))
       : defaultSteps;
 
-  const downstream =
-    Array.isArray(obj.downstreamModules) && obj.downstreamModules.length > 0
-      ? obj.downstreamModules
-          .filter((m): m is string => typeof m === "string" && m.trim() !== "")
-          .slice(0, 6)
-      : base.downstreamModules;
+  const downstream = Array.isArray(obj.downstreamModules)
+    ? obj.downstreamModules.filter((m): m is string => typeof m === "string")
+    : base.downstreamModules;
 
   const normalizedNodes = Array.isArray(obj.canvasNodes)
     ? obj.canvasNodes

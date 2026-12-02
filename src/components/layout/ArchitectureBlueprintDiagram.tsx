@@ -385,7 +385,7 @@ export default function ArchitectureBlueprintDiagram({
   const d = normalizeHubSpokeDiagram(config, fallbackTitle);
   const isCanvas = d.diagramType === "canvas" && Array.isArray(d.canvasNodes);
   const isWorkflow = d.diagramType === "workflow";
-  const modules = d.downstreamModules.slice(0, 6);
+  const modules = d.downstreamModules.filter((m) => m.trim() !== "");
   const steps = d.workflowSteps ?? [];
 
   return (
