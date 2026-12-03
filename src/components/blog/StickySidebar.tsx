@@ -1,6 +1,7 @@
 // src/components/blog/StickySidebar.tsx
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { Linkedin, Twitter, Mail, Link2, Check, ChevronRight } from "lucide-react";
 import { typeH3, typeSmall } from "@/components/ui/typography";
 
@@ -116,12 +117,12 @@ export const StickySidebar = ({ toc, activeSection, postTitle }: StickySidebarPr
         <p className={`${typeSmall} mb-4 text-white/90`}>
           Transform your HR management with KaizenHR. Let's discuss how we can help.
         </p>
-        <a
+        <Link
           href="/company/contact-us"
           className="inline-block w-full text-center bg-white text-[#008080] px-6 py-3 rounded-lg text-sm font-semibold hover:bg-gray-100 transition-colors"
         >
           Contact Us
-        </a>
+        </Link>
       </div>
     </div>
   );
