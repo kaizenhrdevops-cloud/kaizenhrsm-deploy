@@ -22,6 +22,7 @@ export type ContactFormProps = {
   submissionType?: ContactSubmissionType;
   hideMessage?: boolean;
   companySizeLabel?: string;
+  showPrivacyNotice?: boolean;
   submitLabel?: string;
   submittingLabel?: string;
   successMessage?: string;
@@ -79,6 +80,7 @@ export default function ContactForm({
   submissionType = "contact",
   hideMessage = false,
   companySizeLabel = "Company Size",
+  showPrivacyNotice = true,
   submitLabel = "Send Message",
   submittingLabel = "Sending...",
   successMessage = "Thank you! Your message has been sent successfully. We'll get back to you soon.",
@@ -400,13 +402,15 @@ export default function ContactForm({
         )}
       </button>
 
-      <p className="text-xs font-medium text-gray-500 text-center mt-6">
-        By submitting, you agree to our{" "}
-        <a href="#" className="text-blue-600 hover:underline">
-          Privacy Policy
-        </a>
-        .
-      </p>
+      {showPrivacyNotice && (
+        <p className="text-xs font-medium text-gray-500 text-center mt-6">
+          By submitting, you agree to our{" "}
+          <a href="#" className="text-blue-600 hover:underline">
+            Privacy Policy
+          </a>
+          .
+        </p>
+      )}
     </form>
   );
 }

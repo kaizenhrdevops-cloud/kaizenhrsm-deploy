@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import {
   AlertCircle,
-  CheckCircle,
   CheckSquare,
   Download,
   FileDown,
@@ -155,9 +154,7 @@ export default function HrChecklistClient() {
                   }`}
                 >
                   <div className="flex items-start gap-3">
-                    {submitStatus.type === "success" ? (
-                      <CheckCircle className="mt-0.5 h-6 w-6 flex-shrink-0 text-[#008080]" />
-                    ) : (
+                    {submitStatus.type === "error" && (
                       <AlertCircle className="mt-0.5 h-6 w-6 flex-shrink-0 text-red-600" />
                     )}
                     <div className="flex-1">
@@ -190,6 +187,7 @@ export default function HrChecklistClient() {
                 submissionType="hr-checklist"
                 hideMessage
                 companySizeLabel="No. of Employees"
+                showPrivacyNotice={false}
                 submitLabel="Send & Download PDF"
                 submittingLabel="Sending..."
                 successMessage="Thank you! Your details have been sent and your HR Checklist PDF download has started."
