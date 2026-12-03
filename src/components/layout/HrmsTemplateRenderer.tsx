@@ -448,7 +448,10 @@ export function HrmsTemplateContent({
   // 1. FREEFORM CANVAS MODE
   if (module.editor_mode === "freeform" && module.freeform_doc) {
     return (
-      <div style={{ fontFamily: fontFamilyCss }}>
+      <div
+        className={isPreview ? undefined : "pt-20"}
+        style={{ fontFamily: fontFamilyCss }}
+      >
         <FreeformPageRenderer
           doc={module.freeform_doc}
           tokenCtx={tokenCtx}

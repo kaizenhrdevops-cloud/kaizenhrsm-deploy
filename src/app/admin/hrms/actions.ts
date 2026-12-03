@@ -345,19 +345,38 @@ export async function createHrmsModule(
         diagram: neutralDiagram,
       };
 
-  const initialFreeform: FreeformDocument | null =
-    editorMode === "freeform"
-      ? chosenTemplate?.freeform_doc
-        ? structuredClone(chosenTemplate.freeform_doc)
-        : chosenTemplate
-          ? convertStructuredToFreeformDoc({
-              name: cleanName,
-              tagline: `Explore ${cleanName} in Kaizen HRMS.`,
-              hero_config: initialHero,
-              sections: chosenTemplate.starter_sections || [],
-            })
-          : createBlankFreeformDoc({ name: cleanName, starter: "blank" })
-      : null;
+  let initialFreeform: FreeformDocument | null = null;
+  if (editorMode === "freeform") {
+    if (chosenTemplate?.freeform_doc) {
+      const cloned = structuredClone(chosenTemplate.freeform_doc);
+      // Replace template starter title placeholder with the new page's own title
+      cloned.sections = cloned.sections.map((sec) => ({
+        ...sec,
+        elements: sec.elements.map((el) =>
+          el.type === "text" &&
+          (el.id === "hrms-ff-title" ||
+            (el.props.tag === "h1" &&
+              (el.props.content === chosenTemplate.name ||
+                el.props.content === "HRMS Module Title")))
+            ? { ...el, props: { ...el.props, content: cleanName } }
+            : el
+        ),
+      }));
+      initialFreeform = cloned;
+    } else if (chosenTemplate) {
+      initialFreeform = convertStructuredToFreeformDoc({
+        name: cleanName,
+        tagline: `Explore ${cleanName} in Kaizen HRMS.`,
+        hero_config: initialHero,
+        sections: chosenTemplate.starter_sections || [],
+      });
+    } else {
+      initialFreeform = createBlankFreeformDoc({
+        name: cleanName,
+        starter: "blank",
+      });
+    }
+  }
 
   const insertPayload: Record<string, unknown> = {
     slug: cleanSlug,

@@ -163,8 +163,8 @@ export default function TemplateEditor({
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isFreeform
-              ? "Freeform templates provide reusable drag-and-drop canvas layouts when creating Freeform HRMS pages."
-              : "Theme edits propagate live to every linked module. Starter sections apply to newly created modules."}
+              ? "Copied as the starting layout when creating a Freeform HRMS page or clicking 'Apply Freeform Template'. Existing published pages keep their own layout."
+              : "Colors & Typography sync live to linked modules. Default Hero & Starter Sections apply only when creating a new page."}
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
