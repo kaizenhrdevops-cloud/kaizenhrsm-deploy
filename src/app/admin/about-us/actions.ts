@@ -85,8 +85,9 @@ async function logAudit(
 
 function revalidateAboutPage() {
   revalidateTag(PUBLIC_PAGES_TAG);
-  revalidatePath("/company/about-us");
+  revalidatePath("/company", "layout");
   revalidatePath("/admin/about-us");
+  revalidatePath("/sitemap.xml");
 }
 
 async function loadRevisions(): Promise<AboutPageRevisionSummary[]> {

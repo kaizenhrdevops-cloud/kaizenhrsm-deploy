@@ -1,8 +1,9 @@
 // src/app/(public)/layout.tsx
 import React from "react";
 import { getPublicSettings } from "@/lib/public-settings";
-import { getPublicNavItems } from "@/lib/nav-items";
+import { getPublicManagedRoutes, getPublicNavItems } from "@/lib/nav-items";
 import { DEFAULT_NAV_ITEMS } from "@/data/navbar-defaults";
+import { DEFAULT_MANAGED_ROUTES } from "@/lib/nav-routes";
 import { SettingsProvider } from "@/components/layout/SettingsProvider";
 import { NavProvider } from "@/components/layout/NavProvider";
 import PublicDotBackdrop from "@/components/layout/PublicDotBackdrop";
@@ -41,9 +42,10 @@ export default async function PublicLayout({
   // Single cached settings + navigation read per request (cross-request
   // cached 1hr, invalidated instantly on admin save). Shared with client
   // components below — they must NOT fetch settings/nav themselves.
-  const [settings, navItems] = await Promise.all([
+  const [settings, navItems, managedRoutes] = await Promise.all([
     getPublicSettings().catch(() => ({})),
     getPublicNavItems().catch(() => DEFAULT_NAV_ITEMS),
+    getPublicManagedRoutes().catch(() => DEFAULT_MANAGED_ROUTES),
   ]);
 
   if (
@@ -56,7 +58,7 @@ export default async function PublicLayout({
 
   return (
     <SettingsProvider value={settings}>
-      <NavProvider value={navItems}>
+      <NavProvider value={navItems} aboutRoute={managedRoutes.aboutUs}>
         <PublicDotBackdrop>{children}</PublicDotBackdrop>
       </NavProvider>
     </SettingsProvider>

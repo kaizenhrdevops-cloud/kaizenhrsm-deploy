@@ -28,9 +28,10 @@ import {
 import CanvasElementContent from "@/components/page-builder/CanvasElementContent";
 import Footer from "@/components/layout/Footer";
 import { useSettings } from "@/components/layout/SettingsProvider";
-import { useNavItems } from "@/components/layout/NavProvider";
+import { useNavItems, useAboutNavRoute } from "@/components/layout/NavProvider";
 import { useHrmsSubmenus } from "@/components/layout/navbar/useHrmsSubmenus";
 import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
+import { resolveCompanySubmenus } from "@/lib/nav-routes";
 
 type ResizeHandle = "nw" | "n" | "ne" | "e" | "se" | "s" | "sw" | "w";
 
@@ -83,7 +84,12 @@ const ALL_HANDLES: ResizeHandle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"]
 function MobileFooterPreview() {
   const settings = useSettings();
   const navItems = useNavItems();
+  const aboutRoute = useAboutNavRoute();
   const hrmsSubmenus = useHrmsSubmenus();
+  const resolvedCompanySubmenus = resolveCompanySubmenus(
+    companySubmenus,
+    aboutRoute
+  );
 
   const hrmsNav = navItems.find((i) => i.footer_section === "hrms");
   const secondary = navItems.filter(
@@ -121,7 +127,7 @@ function MobileFooterPreview() {
             const list =
               sec.footer_section === "resources"
                 ? resourcesSubmenus
-                : companySubmenus;
+                : resolvedCompanySubmenus;
             return (
               <div key={sec.key}>
                 <p className="font-semibold uppercase tracking-wider mb-2">

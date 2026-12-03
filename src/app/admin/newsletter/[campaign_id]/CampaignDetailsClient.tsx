@@ -55,12 +55,16 @@ export default function CampaignDetailsClient({
   initialTotal,
   initialCounts,
   pageSize,
+  blogHref = "/resources/blog-articles",
+  devHref = "/company/developments",
 }: {
   campaign: CampaignWithDetails;
   initialLogs: SendLog[];
   initialTotal: number;
   initialCounts: LogStatusCounts;
   pageSize: number;
+  blogHref?: string;
+  devHref?: string;
 }) {
   const router = useRouter();
   const [logs, setLogs] = useState<SendLog[]>(initialLogs);
@@ -165,11 +169,11 @@ export default function CampaignDetailsClient({
     }
   };
 
-  const postPath =
-    campaign.posts?.category === "blog"
-      ? "resources/blog-articles"
-      : "company/developments";
-  const postUrl = campaign.posts?.slug ? `/${postPath}/${campaign.posts.slug}` : null;
+  const postBasePath =
+    campaign.posts?.category === "blog" ? blogHref : devHref;
+  const postUrl = campaign.posts?.slug
+    ? `${postBasePath}/${campaign.posts.slug}`
+    : null;
 
   const canRetry = campaign.status === "failed";
   const canCancel =

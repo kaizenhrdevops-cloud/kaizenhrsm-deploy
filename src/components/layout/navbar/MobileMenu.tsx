@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
+import { useAboutNavRoute } from "@/components/layout/NavProvider";
+import { resolveCompanySubmenus } from "@/lib/nav-routes";
 import { useNavItems } from "../NavProvider";
 import { useHrmsSubmenus } from "./useHrmsSubmenus";
 import type { SubmenuItem } from "./NavItems";
@@ -137,6 +139,11 @@ export default function MobileMenu({
   onNavigate: () => void;
 }) {
   const navItems = useNavItems();
+  const aboutRoute = useAboutNavRoute();
+  const resolvedCompanySubmenus = resolveCompanySubmenus(
+    companySubmenus,
+    aboutRoute
+  );
   // Static entries + any NEW published CMS pages from /admin/hrms.
   const hrmsItems = useHrmsSubmenus();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -203,7 +210,7 @@ export default function MobileMenu({
                   key={item.key}
                   id="company"
                   title={item.label}
-                  items={companySubmenus}
+                  items={resolvedCompanySubmenus}
                   openSubmenu={openSubmenu}
                   onToggle={onToggle}
                   onNavigate={onNavigate}

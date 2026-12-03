@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
+import { useAboutNavRoute } from "@/components/layout/NavProvider";
+import { resolveCompanySubmenus } from "@/lib/nav-routes";
 import { useNavItems } from "../NavProvider";
 import { DropdownItem } from "./NavItems";
 import { useHrmsSubmenus } from "./useHrmsSubmenus";
@@ -23,6 +25,11 @@ export default function DesktopDropdowns({
   onClose: () => void;
 }) {
   const navItems = useNavItems();
+  const aboutRoute = useAboutNavRoute();
+  const resolvedCompanySubmenus = resolveCompanySubmenus(
+    companySubmenus,
+    aboutRoute
+  );
   const hrmsSubmenus = useHrmsSubmenus();
   const [scrollAtBottom, setScrollAtBottom] = useState(false);
   const [hasOverflow, setHasOverflow] = useState(false);
@@ -133,7 +140,7 @@ export default function DesktopDropdowns({
         {effectiveDropdown === "company" && (
           <div className="max-w-7xl mx-auto p-8 transition-opacity duration-200">
             <div className="flex flex-wrap justify-center gap-6">
-              {companySubmenus.map((item, index) => (
+              {resolvedCompanySubmenus.map((item, index) => (
                 <DropdownItem
                   key={index}
                   item={item}

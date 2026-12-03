@@ -3,23 +3,43 @@
 
 import { createContext, useContext } from "react";
 import { DEFAULT_NAV_ITEMS, type PublicNavItem } from "@/data/navbar-defaults";
+import {
+  DEFAULT_MANAGED_ROUTES,
+  type ManagedRouteEntry,
+} from "@/lib/nav-routes";
 
 const NavContext = createContext<PublicNavItem[]>(DEFAULT_NAV_ITEMS);
+const AboutRouteContext = createContext<ManagedRouteEntry>(
+  DEFAULT_MANAGED_ROUTES.aboutUs
+);
 
 /**
- * Top-level navigation items distributed from (public)/layout (one cached
- * read per request) to Navbar, DesktopDropdowns, MobileMenu, and Footer.
+ * Top-level navigation items & dynamic About Us route distributed from
+ * (public)/layout (one cached read per request) to Navbar, DesktopDropdowns,
+ * MobileMenu, and Footer.
  */
 export function NavProvider({
   value,
+  aboutRoute = DEFAULT_MANAGED_ROUTES.aboutUs,
   children,
 }: {
   value: PublicNavItem[];
+  aboutRoute?: ManagedRouteEntry;
   children: React.ReactNode;
 }) {
-  return <NavContext.Provider value={value}>{children}</NavContext.Provider>;
+  return (
+    <NavContext.Provider value={value}>
+      <AboutRouteContext.Provider value={aboutRoute}>
+        {children}
+      </AboutRouteContext.Provider>
+    </NavContext.Provider>
+  );
 }
 
 export function useNavItems(): PublicNavItem[] {
   return useContext(NavContext);
+}
+
+export function useAboutNavRoute(): ManagedRouteEntry {
+  return useContext(AboutRouteContext);
 }

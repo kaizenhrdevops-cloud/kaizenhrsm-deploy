@@ -1,6 +1,15 @@
 // src/app/admin/navigation/actions.ts
 "use server";
 
+import {
+  DEFAULT_MANAGED_ROUTES,
+  NAV_SUBMENU_ABOUT_SETTING_KEY,
+  resolveManagedRouteFromLabel,
+  validateManagedRouteRename,
+  type ManagedRouteEntry,
+} from "@/lib/nav-routes";
+import { PUBLIC_PAGES_TAG } from "@/lib/cache-tags";
+
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/server";
 import { getServiceClient } from "@/lib/supabase-admin";
@@ -65,10 +74,58 @@ async function logNavAudit(
   }
 }
 
-function revalidateNavigation() {
+function revalidateNavigation(extraPaths: string[] = []) {
   revalidateTag(PUBLIC_NAV_TAG);
+  revalidateTag(PUBLIC_PAGES_TAG);
   revalidatePath("/", "layout");
+  revalidatePath("/resources", "layout");
+  revalidatePath("/company", "layout");
   revalidatePath("/admin/navigation");
+  revalidatePath("/admin/about-us");
+  revalidatePath("/sitemap.xml");
+  for (const path of extraPaths) {
+    if (path) revalidatePath(path);
+  }
+}
+
+async function readAboutSubmenuEntry(
+  adminClient: ReturnType<typeof getServiceClient>
+): Promise<ManagedRouteEntry> {
+  try {
+    const { data } = await adminClient
+      .from("system_settings")
+      .select("value")
+      .eq("key", NAV_SUBMENU_ABOUT_SETTING_KEY)
+      .maybeSingle();
+
+    const parsedLabel =
+      typeof data?.value === "string"
+        ? (() => {
+            try {
+              const parsed = JSON.parse(data.value) as { label?: string };
+              return typeof parsed?.label === "string" ? parsed.label : null;
+            } catch {
+              return null;
+            }
+          })()
+        : data?.value &&
+            typeof data.value === "object" &&
+            typeof (data.value as { label?: unknown }).label === "string"
+          ? ((data.value as { label: string }).label ?? null)
+          : null;
+
+    if (parsedLabel && parsedLabel.trim().length > 0) {
+      return resolveManagedRouteFromLabel("about-us", parsedLabel);
+    }
+  } catch {
+    // Fall back to default About Us route if table/row is unavailable
+  }
+  return DEFAULT_MANAGED_ROUTES.aboutUs;
+}
+
+export async function getAboutSubmenuAdmin(): Promise<ManagedRouteEntry> {
+  const adminClient = getServiceClient();
+  return readAboutSubmenuEntry(adminClient);
 }
 
 /**
@@ -151,22 +208,29 @@ async function loadAllAdminNavItems(): Promise<{
   }
 
   return {
-    items: rows.map((row) => ({
-      key: row.key as NavItemKey,
-      label: row.label,
-      item_type: row.item_type as NavItemType,
-      href: row.href,
-      dropdown_key: row.dropdown_key as DropdownKey | null,
-      footer_section: row.footer_section as FooterSectionKey | null,
-      order_index: row.order_index,
-      is_visible: row.is_visible,
-      deleted_at: row.deleted_at,
-      deleted_by: row.deleted_by,
-      deleted_by_name: row.deleted_by
-        ? profileNameMap.get(row.deleted_by) ?? null
-        : null,
-      updated_at: row.updated_at,
-    })),
+    items: rows.map((row) => {
+      const key = row.key as NavItemKey;
+      const resolvedHref =
+        key === "blog-articles" || key === "developments"
+          ? resolveManagedRouteFromLabel(key, row.label).href
+          : row.href;
+      return {
+        key,
+        label: row.label,
+        item_type: row.item_type as NavItemType,
+        href: resolvedHref,
+        dropdown_key: row.dropdown_key as DropdownKey | null,
+        footer_section: row.footer_section as FooterSectionKey | null,
+        order_index: row.order_index,
+        is_visible: row.is_visible,
+        deleted_at: row.deleted_at,
+        deleted_by: row.deleted_by,
+        deleted_by_name: row.deleted_by
+          ? profileNameMap.get(row.deleted_by) ?? null
+          : null,
+        updated_at: row.updated_at,
+      };
+    }),
     error: null,
   };
 }
@@ -298,7 +362,7 @@ export async function updateNavItemLabel(
   const adminClient = getServiceClient();
   const { data: existing, error: fetchError } = await adminClient
     .from("navbar_items")
-    .select("key, label, deleted_at, footer_section")
+    .select("key, label, href, deleted_at, footer_section")
     .eq("key", key)
     .single();
 
@@ -311,13 +375,36 @@ export async function updateNavItemLabel(
       message: "Restore the menu item from the bin before renaming it.",
     };
   }
-  if (existing.label === cleanedLabel) {
+  const updatePayload: { label: string; href?: string } = { label: cleanedLabel };
+  let resolvedHref = existing.href;
+  const revalidationPaths: string[] = [];
+
+  if (key === "blog-articles" || key === "developments") {
+    const aboutEntry =
+      key === "developments"
+        ? await readAboutSubmenuEntry(adminClient)
+        : undefined;
+    const validation = validateManagedRouteRename(
+      key,
+      cleanedLabel,
+      aboutEntry?.slug
+    );
+    if (!validation.valid) {
+      return { success: false, message: validation.message };
+    }
+    updatePayload.href = validation.entry.href;
+    resolvedHref = validation.entry.href;
+    if (existing.href) revalidationPaths.push(existing.href);
+    revalidationPaths.push(validation.entry.href);
+  }
+
+  if (existing.label === cleanedLabel && existing.href === resolvedHref) {
     return { success: true, message: "No changes made." };
   }
 
   const { error: updateError } = await adminClient
     .from("navbar_items")
-    .update({ label: cleanedLabel })
+    .update(updatePayload)
     .eq("key", key);
 
   if (updateError) {
@@ -329,10 +416,12 @@ export async function updateNavItemLabel(
     key,
     old_label: existing.label,
     new_label: cleanedLabel,
+    old_href: existing.href,
+    new_href: resolvedHref,
     syncs_footer: Boolean(existing.footer_section),
   });
 
-  revalidateNavigation();
+  revalidateNavigation(revalidationPaths);
   const refreshed = await loadAllAdminNavItems();
 
   return {
@@ -356,7 +445,7 @@ export async function toggleNavItemVisibility(
   const adminClient = getServiceClient();
   const { data: existing, error: fetchError } = await adminClient
     .from("navbar_items")
-    .select("key, label, deleted_at, footer_section")
+    .select("key, label, href, deleted_at, footer_section")
     .eq("key", key)
     .single();
 
@@ -410,7 +499,7 @@ export async function softDeleteNavItem(
   const adminClient = getServiceClient();
   const { data: existing, error: fetchError } = await adminClient
     .from("navbar_items")
-    .select("key, label, deleted_at, footer_section")
+    .select("key, label, href, deleted_at, footer_section")
     .eq("key", key)
     .single();
 
@@ -493,7 +582,7 @@ export async function restoreNavItem(key: NavItemKey): Promise<{
   const adminClient = getServiceClient();
   const { data: existing, error: fetchError } = await adminClient
     .from("navbar_items")
-    .select("key, label, deleted_at, footer_section")
+    .select("key, label, href, deleted_at, footer_section")
     .eq("key", key)
     .single();
 
@@ -616,5 +705,133 @@ export async function permanentlyDeleteNavItem(
     success: true,
     message: `"${existing.label}" has been permanently deleted.`,
     items: refreshed.items,
+  };
+}
+
+export async function updateAboutSubmenuLabel(rawLabel: string): Promise<{
+  success: boolean;
+  message: string;
+  item?: ManagedRouteEntry;
+}> {
+  const { user, error } = await requireSuperAdmin();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
+
+  const cleanedLabel = rawLabel.replace(/[\r\n\t]+/g, " ").trim();
+  if (!cleanedLabel) {
+    return { success: false, message: "Menu name cannot be empty." };
+  }
+  if (cleanedLabel.length > NAV_LABEL_MAX_LENGTH) {
+    return {
+      success: false,
+      message: `Menu name must be ${NAV_LABEL_MAX_LENGTH} characters or fewer.`,
+    };
+  }
+
+  const adminClient = getServiceClient();
+  const { data: devRow } = await adminClient
+    .from("navbar_items")
+    .select("label")
+    .eq("key", "developments")
+    .maybeSingle();
+
+  const devSlug = devRow?.label
+    ? resolveManagedRouteFromLabel("developments", devRow.label).slug
+    : DEFAULT_MANAGED_ROUTES.developments.slug;
+
+  const validation = validateManagedRouteRename(
+    "about-us",
+    cleanedLabel,
+    devSlug
+  );
+  if (!validation.valid) {
+    return { success: false, message: validation.message };
+  }
+
+  const existingEntry = await readAboutSubmenuEntry(adminClient);
+  const nextEntry = validation.entry;
+
+  if (
+    existingEntry.label === nextEntry.label &&
+    existingEntry.href === nextEntry.href
+  ) {
+    return { success: true, message: "No changes made.", item: existingEntry };
+  }
+
+  const { error: upsertError } = await adminClient
+    .from("system_settings")
+    .upsert(
+      {
+        key: NAV_SUBMENU_ABOUT_SETTING_KEY,
+        value: {
+          label: nextEntry.label,
+          slug: nextEntry.slug,
+          href: nextEntry.href,
+        },
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+
+  if (upsertError) {
+    return { success: false, message: upsertError.message };
+  }
+
+  // Sync About Us Studio page title & auto-generated SEO meta title unless customized
+  try {
+    const { data: aboutPage } = await adminClient
+      .from("site_pages")
+      .select("slug, title, seo_meta_title, draft_seo_meta_title")
+      .eq("slug", "about-us")
+      .maybeSingle();
+
+    if (aboutPage) {
+      const autoTitles = new Set([
+        "",
+        "About Us",
+        "About Us | KaizenHR",
+        existingEntry.label,
+        `${existingEntry.label} | KaizenHR`,
+      ]);
+      const sitePageUpdate: {
+        title: string;
+        seo_meta_title?: string;
+        draft_seo_meta_title?: string;
+      } = { title: nextEntry.label };
+
+      const currentSeo = (aboutPage.seo_meta_title ?? "").trim();
+      if (autoTitles.has(currentSeo)) {
+        sitePageUpdate.seo_meta_title = nextEntry.label;
+      }
+      const currentDraftSeo = (aboutPage.draft_seo_meta_title ?? "").trim();
+      if (autoTitles.has(currentDraftSeo)) {
+        sitePageUpdate.draft_seo_meta_title = nextEntry.label;
+      }
+
+      await adminClient
+        .from("site_pages")
+        .update(sitePageUpdate)
+        .eq("slug", "about-us");
+    }
+  } catch {
+    // Optional site_pages sync; system_settings remains authoritative
+  }
+
+  await logNavAudit(user.id, "RENAME_NAV_ITEM", {
+    message: `Renamed Company dropdown page "${existingEntry.label}" to "${nextEntry.label}".`,
+    key: "about-us",
+    old_label: existingEntry.label,
+    new_label: nextEntry.label,
+    old_href: existingEntry.href,
+    new_href: nextEntry.href,
+    syncs_footer: true,
+  });
+
+  revalidateNavigation([existingEntry.href, nextEntry.href]);
+
+  return {
+    success: true,
+    message: `Updated "${existingEntry.label}" to "${nextEntry.label}" (${nextEntry.href}).`,
+    item: nextEntry,
   };
 }

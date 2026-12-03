@@ -11,46 +11,124 @@ import {
   type NavItemType,
   type PublicNavItem,
 } from "@/data/navbar-defaults";
+import {
+  DEFAULT_MANAGED_ROUTES,
+  NAV_SUBMENU_ABOUT_SETTING_KEY,
+  resolveManagedRouteFromLabel,
+  type PublicManagedRoutes,
+} from "@/lib/nav-routes";
 
-/**
- * Cross-request cached public navbar read (1hr TTL).
- * Uses the service-role client (server-only, cookie-free) so cached reads
- * do not depend on the incoming request. Invalidated instantly whenever a
- * super_admin updates navigation via revalidateTag(PUBLIC_NAV_TAG).
- *
- * Throwing on DB error prevents caching a transient failure or pre-migration
- * state; getPublicNavItems() catches and safely falls back to DEFAULT_NAV_ITEMS.
- */
-const fetchPublicNavItems = unstable_cache(
-  async (): Promise<PublicNavItem[]> => {
+type NavFetchBundle = {
+  items: PublicNavItem[];
+  routes: PublicManagedRoutes;
+};
+
+function parseAboutSettingLabel(rawValue: unknown): string {
+  if (!rawValue) return DEFAULT_MANAGED_ROUTES.aboutUs.label;
+  let obj: unknown = rawValue;
+  if (typeof rawValue === "string") {
+    try {
+      obj = JSON.parse(rawValue);
+    } catch {
+      const s = rawValue.trim();
+      return s || DEFAULT_MANAGED_ROUTES.aboutUs.label;
+    }
+  }
+  if (obj && typeof obj === "object" && "label" in obj) {
+    const lbl = String((obj as { label?: unknown }).label || "").trim();
+    if (lbl) return lbl;
+  }
+  return DEFAULT_MANAGED_ROUTES.aboutUs.label;
+}
+
+const fetchNavigationBundle = unstable_cache(
+  async (): Promise<NavFetchBundle> => {
     const supabase = getServiceClient();
 
-    const { data, error } = await supabase
-      .from("navbar_items")
-      .select(
-        "key, label, item_type, href, dropdown_key, footer_section, order_index"
-      )
-      .eq("is_visible", true)
-      .is("deleted_at", null)
-      .order("order_index", { ascending: true });
+    const [{ data, error }, { data: aboutRow }] = await Promise.all([
+      supabase
+        .from("navbar_items")
+        .select(
+          "key, label, item_type, href, dropdown_key, footer_section, order_index, is_visible, deleted_at"
+        )
+        .order("order_index", { ascending: true }),
+      supabase
+        .from("system_settings")
+        .select("value")
+        .eq("key", NAV_SUBMENU_ABOUT_SETTING_KEY)
+        .maybeSingle(),
+    ]);
 
     if (error) {
       throw new Error(error.message);
     }
 
-    return (data ?? []).map((row) => ({
-      key: row.key as NavItemKey,
-      label: row.label,
-      item_type: row.item_type as NavItemType,
-      href: row.href,
-      dropdown_key: row.dropdown_key as DropdownKey | null,
-      footer_section: row.footer_section as FooterSectionKey | null,
-      order_index: row.order_index,
-    }));
+    const allRows = data ?? [];
+    const blogRow = allRows.find((r) => r.key === "blog-articles");
+    const devRow = allRows.find((r) => r.key === "developments");
+
+    const blogRoute = resolveManagedRouteFromLabel(
+      "blog-articles",
+      blogRow?.label || DEFAULT_MANAGED_ROUTES.blogArticles.label
+    );
+    const devRoute = resolveManagedRouteFromLabel(
+      "developments",
+      devRow?.label || DEFAULT_MANAGED_ROUTES.developments.label
+    );
+    const aboutRoute = resolveManagedRouteFromLabel(
+      "about-us",
+      parseAboutSettingLabel(aboutRow?.value),
+      devRoute.slug
+    );
+
+    const visibleItems: PublicNavItem[] = allRows
+      .filter((row) => row.is_visible && !row.deleted_at)
+      .map((row) => {
+        const key = row.key as NavItemKey;
+        const resolvedHref =
+          key === "blog-articles"
+            ? blogRoute.href
+            : key === "developments"
+              ? devRoute.href
+              : row.href;
+        return {
+          key,
+          label: row.label,
+          item_type: row.item_type as NavItemType,
+          href: resolvedHref,
+          dropdown_key: row.dropdown_key as DropdownKey | null,
+          footer_section: row.footer_section as FooterSectionKey | null,
+          order_index: row.order_index,
+        };
+      });
+
+    return {
+      items: visibleItems,
+      routes: {
+        blogArticles: blogRoute,
+        developments: devRoute,
+        aboutUs: aboutRoute,
+      },
+    };
   },
-  ["public-nav-items"],
+  ["public-nav-bundle"],
   { revalidate: 3600, tags: [PUBLIC_NAV_TAG] }
 );
+
+const getNavigationBundle = cache(async (): Promise<NavFetchBundle> => {
+  try {
+    return await fetchNavigationBundle();
+  } catch (err) {
+    console.error(
+      "Failed to load navbar_items, falling back to defaults:",
+      err
+    );
+    return {
+      items: DEFAULT_NAV_ITEMS,
+      routes: DEFAULT_MANAGED_ROUTES,
+    };
+  }
+});
 
 /**
  * Request-memoized public navbar items distributed from (public)/layout.tsx
@@ -59,14 +137,18 @@ const fetchPublicNavItems = unstable_cache(
  */
 export const getPublicNavItems = cache(
   async function getPublicNavItems(): Promise<PublicNavItem[]> {
-    try {
-      return await fetchPublicNavItems();
-    } catch (err) {
-      console.error(
-        "Failed to load navbar_items, falling back to defaults:",
-        err
-      );
-      return DEFAULT_NAV_ITEMS;
-    }
+    const bundle = await getNavigationBundle();
+    return bundle.items;
+  }
+);
+
+/**
+ * Dynamic titles and URLs for the 3 admin-renamable routes
+ * (/resources/..., /company/developments->..., /company/about-us->...).
+ */
+export const getPublicManagedRoutes = cache(
+  async function getPublicManagedRoutes(): Promise<PublicManagedRoutes> {
+    const bundle = await getNavigationBundle();
+    return bundle.routes;
   }
 );

@@ -42,12 +42,23 @@ export default function BlogPostLayout({
   category,
   initialPost = null,
   initialBlocks = [],
+  backHref,
+  backLabel,
 }: {
   slug: string;
   category: "blog" | "development";
   initialPost?: Post | null;
   initialBlocks?: Block[];
+  backHref?: string;
+  backLabel?: string;
 }) {
+  const resolvedBackHref =
+    backHref ??
+    (category === "blog"
+      ? "/resources/blog-articles"
+      : "/company/developments");
+  const resolvedBackLabel =
+    backLabel ?? (category === "blog" ? "Blog" : "Developments");
   const [post, setPost] = useState<Post | null>(initialPost);
   const [blocks, setBlocks] = useState<Block[]>(initialBlocks);
   const [loading, setLoading] = useState(initialPost ? false : true);
@@ -155,14 +166,10 @@ export default function BlogPostLayout({
               The post you're looking for doesn't exist.
             </p>
             <a
-              href={
-                category === "blog"
-                  ? "/resources/blog-articles"
-                  : "/company/developments"
-              }
+              href={resolvedBackHref}
               className="text-[#008080] hover:underline"
             >
-              ← Back to {category === "blog" ? "Blog" : "Developments"}
+              ← Back to {resolvedBackLabel}
             </a>
           </div>
         </div>

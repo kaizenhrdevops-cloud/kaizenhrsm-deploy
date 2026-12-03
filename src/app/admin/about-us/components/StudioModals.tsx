@@ -128,11 +128,15 @@ export function SeoModal({
   onClose,
   seo,
   onChange,
+  livePath = "/company/about-us",
+  defaultTitle = "About Us",
 }: {
   isOpen: boolean;
   onClose: () => void;
   seo: PageSeoMetadata;
   onChange: (next: PageSeoMetadata) => void;
+  livePath?: string;
+  defaultTitle?: string;
 }) {
   if (!isOpen) return null;
 
@@ -202,7 +206,7 @@ export function SeoModal({
             label="Open Graph Share Image"
             value={seo.ogImage}
             onChange={(ogImage) => onChange({ ...seo, ogImage })}
-            hint="Displayed when sharing /company/about-us on LinkedIn, WhatsApp, or X."
+            hint={`Displayed when sharing ${livePath} on LinkedIn, WhatsApp, or X.`}
           />
 
           <div className="rounded-lg border border-slate-200 dark:border-slate-700 p-3.5 bg-slate-50 dark:bg-slate-900/50 space-y-1">
@@ -210,10 +214,10 @@ export function SeoModal({
               Google Search Preview
             </span>
             <p className="text-xs text-blue-600">
-              https://kaizenhrms.com/company/about-us
+              https://kaizenhrms.com{livePath}
             </p>
             <p className="text-base font-medium text-blue-700 dark:text-blue-400 truncate">
-              {seo.metaTitle || "About Us"} | KaizenHR
+              {seo.metaTitle || defaultTitle} | KaizenHR
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
               {seo.metaDescription || "No description provided."}

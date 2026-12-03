@@ -23,9 +23,13 @@ type PostBlock = Database["public"]["Tables"]["post_blocks"]["Row"];
 export default function EditorClient({
   initialPost,
   initialBlocks,
+  blogHref = "/resources/blog-articles",
+  devHref = "/company/developments",
 }: {
   initialPost: Post;
   initialBlocks: PostBlock[];
+  blogHref?: string;
+  devHref?: string;
 }) {
   const router = useRouter();
   const STEPS = ["Category", "SEO", "Content", "Review"];
@@ -239,6 +243,8 @@ export default function EditorClient({
             post={post}
             setPost={setPost}
             onValidationChange={setIsSlugValid}
+            blogHref={blogHref}
+            devHref={devHref}
           />
         )}
         {currentStep === 3 && (
@@ -257,6 +263,8 @@ export default function EditorClient({
             post={post}
             blocks={blocks}
             onEditStep={(step) => void handleStepChange(step)}
+            blogHref={blogHref}
+            devHref={devHref}
           />
         )}
       </div>

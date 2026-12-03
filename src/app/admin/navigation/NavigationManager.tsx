@@ -1,6 +1,14 @@
 // src/app/admin/navigation/NavigationManager.tsx
 "use client";
 
+import { updateAboutSubmenuLabel } from "./actions";
+import {
+  DEFAULT_MANAGED_ROUTES,
+  resolveManagedRouteFromLabel,
+  type ManagedRouteEntry,
+} from "@/lib/nav-routes";
+import { Link2, Sparkles } from "lucide-react";
+
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -64,11 +72,24 @@ function getBinCountdown(deletedAt: string, now: number) {
 
 export default function NavigationManager({
   initialItems,
+  initialAboutItem = DEFAULT_MANAGED_ROUTES.aboutUs,
 }: {
   initialItems: AdminNavItem[];
+  initialAboutItem?: ManagedRouteEntry;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<AdminNavItem[]>(initialItems);
+  const [aboutItem, setAboutItem] =
+    useState<ManagedRouteEntry>(initialAboutItem);
+  const [isEditingAbout, setIsEditingAbout] = useState(false);
+  const [aboutDraftLabel, setAboutDraftLabel] = useState(
+    initialAboutItem.label
+  );
+  const [isSavingAbout, setIsSavingAbout] = useState(false);
+  const [aboutFeedback, setAboutFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
   const [activeTab, setActiveTab] = useState<"active" | "bin">("active");
   const [busyKey, setBusyKey] = useState<string | null>(null);
   // Computed after mount so server/client render the same bin labels and
@@ -88,6 +109,26 @@ export default function NavigationManager({
   useEffect(() => {
     setItems(initialItems);
   }, [initialItems]);
+
+  useEffect(() => {
+    setAboutItem(initialAboutItem);
+  }, [initialAboutItem]);
+
+  const handleSaveAboutRename = async (nextLabel: string) => {
+    setIsSavingAbout(true);
+    setAboutFeedback(null);
+    const res = await updateAboutSubmenuLabel(nextLabel);
+    setIsSavingAbout(false);
+    if (!res.success || !res.item) {
+      setAboutFeedback({ type: "error", message: res.message });
+      return;
+    }
+    setAboutItem(res.item);
+    setAboutDraftLabel(res.item.label);
+    setIsEditingAbout(false);
+    setAboutFeedback({ type: "success", message: res.message });
+    router.refresh();
+  };
 
   useEffect(() => {
     setNow(Date.now());
@@ -379,7 +420,8 @@ export default function NavigationManager({
 
       {/* TAB 1: ACTIVE MENUS */}
       {activeTab === "active" && (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm divide-y divide-slate-100 dark:divide-slate-700">
+        <div className="space-y-6">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm divide-y divide-slate-100 dark:divide-slate-700">
           {activeItems.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
               All menus are currently in the Bin or permanently deleted.
@@ -541,6 +583,13 @@ export default function NavigationManager({
                             Synced with Footer
                           </span>
                         )}
+                        {(item.key === "blog-articles" ||
+                          item.key === "developments") && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">
+                            <Sparkles size={11} />
+                            Title &amp; URL synced
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -596,6 +645,160 @@ export default function NavigationManager({
               );
             })
           )}
+          </div>
+
+          {/* COMPANY DROPDOWN PAGE MENU (TITLE & URL SYNCED) */}
+          <div className="space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  Dropdown Page Menu (Title &amp; URL Synced)
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Renaming this page updates its link in Company Dropdown &amp;
+                  Footer, its page title, and its URL path automatically.
+                </p>
+              </div>
+            </div>
+
+            {aboutFeedback && (
+              <div
+                className={`rounded-xl border px-4 py-2.5 text-xs font-medium ${
+                  aboutFeedback.type === "success"
+                    ? "border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/80 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200"
+                    : "border-red-200 dark:border-red-800/60 bg-red-50/80 dark:bg-red-950/30 text-red-700 dark:text-red-300"
+                }`}
+              >
+                {aboutFeedback.message}
+              </div>
+            )}
+
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                <div className="h-9 w-9 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
+                  <Link2 size={16} />
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  {isEditingAbout ? (
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          type="text"
+                          value={aboutDraftLabel}
+                          maxLength={40}
+                          disabled={isSavingAbout}
+                          onChange={(e) => setAboutDraftLabel(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              handleSaveAboutRename(aboutDraftLabel);
+                            } else if (e.key === "Escape") {
+                              setIsEditingAbout(false);
+                              setAboutDraftLabel(aboutItem.label);
+                              setAboutFeedback(null);
+                            }
+                          }}
+                          className="px-3 py-1.5 text-sm font-medium rounded-lg border border-blue-400 dark:border-blue-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 w-full sm:w-64"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          disabled={isSavingAbout || !aboutDraftLabel.trim()}
+                          onClick={() => handleSaveAboutRename(aboutDraftLabel)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 transition-colors cursor-pointer"
+                        >
+                          <Check size={13} />
+                          {isSavingAbout ? "Saving..." : "Save"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSavingAbout}
+                          onClick={() => {
+                            setIsEditingAbout(false);
+                            setAboutDraftLabel(aboutItem.label);
+                            setAboutFeedback(null);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                        >
+                          <X size={13} />
+                          Cancel
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Live URL:{" "}
+                        <span className="font-mono text-slate-700 dark:text-slate-200">
+                          {
+                            resolveManagedRouteFromLabel(
+                              "about-us",
+                              aboutDraftLabel.trim() || aboutItem.label
+                            ).href
+                          }
+                        </span>
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-semibold text-slate-900 dark:text-white">
+                        {aboutItem.label}
+                      </span>
+                      {aboutItem.label !==
+                        DEFAULT_MANAGED_ROUTES.aboutUs.label && (
+                        <span className="text-[11px] text-slate-400">
+                          (Default: {DEFAULT_MANAGED_ROUTES.aboutUs.label})
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                      Company Dropdown · {aboutItem.href}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 font-medium">
+                      Synced with Footer
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">
+                      <Sparkles size={11} />
+                      Title &amp; URL synced
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0 pl-12 sm:pl-0">
+                <button
+                  type="button"
+                  disabled={isBusy || isSavingAbout || isEditingAbout}
+                  onClick={() => {
+                    setAboutDraftLabel(aboutItem.label);
+                    setIsEditingAbout(true);
+                    setAboutFeedback(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
+                >
+                  <Pencil size={13} />
+                  Rename
+                </button>
+
+                {aboutItem.label !== DEFAULT_MANAGED_ROUTES.aboutUs.label && (
+                  <button
+                    type="button"
+                    disabled={isBusy || isSavingAbout}
+                    onClick={() =>
+                      handleSaveAboutRename(
+                        DEFAULT_MANAGED_ROUTES.aboutUs.label
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-40 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw size={13} />
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

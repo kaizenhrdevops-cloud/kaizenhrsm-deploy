@@ -2,6 +2,7 @@
 import { notFound } from "next/navigation";
 import EditorClient from "./editor-client";
 import { getPostById } from "../../posts/actions";
+import { getPublicManagedRoutes } from "@/lib/nav-items";
 
 export default async function EditorPage({
   params,
@@ -17,11 +18,21 @@ export default async function EditorPage({
     return notFound();
   }
 
-  const { post, blocks, success } = await getPostById(postId);
+  const [{ post, blocks, success }, managedRoutes] = await Promise.all([
+    getPostById(postId),
+    getPublicManagedRoutes(),
+  ]);
 
   if (!success || !post) {
     return notFound();
   }
 
-  return <EditorClient initialPost={post} initialBlocks={blocks} />;
+  return (
+    <EditorClient
+      initialPost={post}
+      initialBlocks={blocks}
+      blogHref={managedRoutes.blogArticles.href}
+      devHref={managedRoutes.developments.href}
+    />
+  );
 }

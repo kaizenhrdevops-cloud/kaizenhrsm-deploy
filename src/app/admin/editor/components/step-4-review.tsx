@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import Link from "next/link";
 
 
 type Post = Database["public"]["Tables"]["posts"]["Row"];
@@ -35,6 +36,8 @@ interface Step4ReviewProps {
   post: Post;
   blocks: PostBlock[];
   onEditStep?: (step: number) => void;
+  blogHref?: string;
+  devHref?: string;
   // We remove onPublish, as the main editor-client controls publishing
 }
 
@@ -42,6 +45,8 @@ export default function Step4Review({
   post,
   blocks,
   onEditStep,
+  blogHref = "/resources/blog-articles",
+  devHref = "/company/developments",
 }: Step4ReviewProps) {
   const [toc, setToc] = useState<TOCItem[]>([]);
   const [activeSection, setActiveSection] = useState("");
@@ -146,8 +151,9 @@ export default function Step4Review({
     lg: "max-w-7xl", // Desktop
   };
 
-  const categoryPath =
-    post.category === "blog" ? "blog-articles" : "developments";
+  const categoryPath = (
+    post.category === "blog" ? blogHref : devHref
+  ).replace(/^\//, "");
 
   return (
     <>
@@ -453,12 +459,12 @@ export default function Step4Review({
                         Transform your HR management with KaizenHR. Let's
                         discuss how we can help.
                       </p>
-                      <a
+                      <Link
                         href="/company/contact-us"
                         className="inline-block w-full text-center bg-white text-[#008080] px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
                       >
                         Contact Us
-                      </a>
+                      </Link>
                     </div>
                   </div>
                 ) : (

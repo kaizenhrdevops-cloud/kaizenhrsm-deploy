@@ -2,8 +2,9 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/server";
 import { getPublicSettings } from "@/lib/public-settings";
-import { getPublicNavItems } from "@/lib/nav-items";
+import { getPublicNavItems, getPublicManagedRoutes } from "@/lib/nav-items";
 import { DEFAULT_NAV_ITEMS } from "@/data/navbar-defaults";
+import { DEFAULT_MANAGED_ROUTES } from "@/lib/nav-routes";
 import { buildTokenContext } from "@/data/about-us-defaults";
 import { getAboutPageAdmin } from "./actions";
 import AboutUsStudio from "./AboutUsStudio";
@@ -34,11 +35,13 @@ export default async function AboutUsAdminPage() {
     redirect("/admin/dashboard");
   }
 
-  const [aboutResult, publicSettings, publicNavItems] = await Promise.all([
-    getAboutPageAdmin(),
-    getPublicSettings().catch(() => ({})),
-    getPublicNavItems().catch(() => DEFAULT_NAV_ITEMS),
-  ]);
+  const [aboutResult, publicSettings, publicNavItems, managedRoutes] =
+    await Promise.all([
+      getAboutPageAdmin(),
+      getPublicSettings().catch(() => ({})),
+      getPublicNavItems().catch(() => DEFAULT_NAV_ITEMS),
+      getPublicManagedRoutes().catch(() => DEFAULT_MANAGED_ROUTES),
+    ]);
 
   if (aboutResult.migrationMissing) {
     return (
@@ -71,6 +74,7 @@ export default async function AboutUsAdminPage() {
       tokenCtx={tokenCtx}
       publicSettings={publicSettings}
       publicNavItems={publicNavItems}
+      aboutRoute={managedRoutes.aboutUs}
     />
   );
 }

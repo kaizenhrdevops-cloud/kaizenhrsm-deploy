@@ -1,6 +1,8 @@
 // src/app/admin/posts/actions.ts
 "use server";
 
+import { getPublicManagedRoutes } from "@/lib/nav-items";
+
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/server";
 import { getServiceClient } from "@/lib/supabase-admin";
@@ -343,8 +345,11 @@ export async function publishPost(postId: string) {
 
   revalidatePath("/admin/blog");
   revalidatePath(`/admin/editor/${postId}`);
-  revalidatePath("/resources/blog-articles");
-  revalidatePath("/company/developments");
+  const routes = await getPublicManagedRoutes();
+  revalidatePath(routes.blogArticles.href);
+  revalidatePath(routes.developments.href);
+  revalidatePath("/resources", "layout");
+  revalidatePath("/company", "layout");
 
   return { success: true, message: "Post published successfully!" };
 }

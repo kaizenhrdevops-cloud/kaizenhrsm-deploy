@@ -15,12 +15,16 @@ interface Step2SEOProps {
   post: Post;
   setPost: React.Dispatch<React.SetStateAction<Post>>;
   onValidationChange: (isValid: boolean) => void;
+  blogHref?: string;
+  devHref?: string;
 }
 
 export default function Step2SEO({
   post,
   setPost,
   onValidationChange,
+  blogHref = "/resources/blog-articles",
+  devHref = "/company/developments",
 }: Step2SEOProps) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [showSocialPreview, setShowSocialPreview] = useState(false);
@@ -128,9 +132,10 @@ export default function Step2SEO({
   const previewTitle = post.seo_meta_title || post.title || "Untitled Post";
   const previewDesc = post.seo_meta_description || "No description provided.";
   // Dynamic URL based on category
-  const categoryPath =
-    post.category === "blog" ? "blog-articles" : "developments";
-  const previewUrl = `https://yoursite.com/${categoryPath}/${post.slug || "untitled-post"}`;
+  const categoryPath = (
+    post.category === "blog" ? blogHref : devHref
+  ).replace(/^\//, "");
+  const previewUrl = `https://kaizenhrms.com/${categoryPath}/${post.slug || "untitled-post"}`;
   const previewImage =
     post.seo_og_image || post.featured_image || "/placeholder-og.png";
   // --- END OF THE INTEGRATED BLOCK ---

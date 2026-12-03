@@ -10,6 +10,7 @@ import type {
   SendLog,
 } from "@/types/newsletter";
 import { EMPTY_LOG_COUNTS } from "@/types/newsletter";
+import { getPublicManagedRoutes } from "@/lib/nav-items";
 
 const LOG_PAGE_SIZE = 50;
 
@@ -44,28 +45,30 @@ export default async function CampaignDetailPage({
     );
   }
 
-  // 2. Fetch campaign + first page of logs in parallel (independent queries)
-  const [{ data: campaign, error: campaignError }, logsRes] = await Promise.all([
-    supabase
-      .from("newsletter_campaigns")
-      .select(
-        `
+  // 2. Fetch campaign, first page of logs, and managed public routes in parallel
+  const [{ data: campaign, error: campaignError }, logsRes, managedRoutes] =
+    await Promise.all([
+      supabase
+        .from("newsletter_campaigns")
+        .select(
+          `
         *,
         posts ( title, slug, category ),
         profiles ( full_name )
       `
-      )
-      .eq("id", campaign_id)
-      .single(),
-    supabase
-      .from("newsletter_send_log")
-      .select("id, email, status, sent_at, error_message, created_at", {
-        count: "exact",
-      })
-      .eq("campaign_id", campaign_id)
-      .order("created_at", { ascending: true })
-      .range(0, LOG_PAGE_SIZE - 1),
-  ]);
+        )
+        .eq("id", campaign_id)
+        .single(),
+      supabase
+        .from("newsletter_send_log")
+        .select("id, email, status, sent_at, error_message, created_at", {
+          count: "exact",
+        })
+        .eq("campaign_id", campaign_id)
+        .order("created_at", { ascending: true })
+        .range(0, LOG_PAGE_SIZE - 1),
+      getPublicManagedRoutes(),
+    ]);
 
   if (campaignError || !campaign) {
     return (
@@ -159,6 +162,8 @@ export default async function CampaignDetailPage({
         initialTotal={logsRes.count ?? 0}
         initialCounts={logCounts}
         pageSize={LOG_PAGE_SIZE}
+        blogHref={managedRoutes.blogArticles.href}
+        devHref={managedRoutes.developments.href}
       />
     </div>
   );

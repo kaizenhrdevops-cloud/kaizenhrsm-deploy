@@ -59,6 +59,10 @@ import {
 } from "@/data/about-us-defaults";
 import type { PublicSettings } from "@/lib/public-settings";
 import type { PublicNavItem } from "@/data/navbar-defaults";
+import {
+  DEFAULT_MANAGED_ROUTES,
+  type ManagedRouteEntry,
+} from "@/lib/nav-routes";
 import { SettingsProvider } from "@/components/layout/SettingsProvider";
 import { NavProvider } from "@/components/layout/NavProvider";
 import {
@@ -303,11 +307,13 @@ export default function AboutUsStudio({
   tokenCtx,
   publicSettings,
   publicNavItems,
+  aboutRoute = DEFAULT_MANAGED_ROUTES.aboutUs,
 }: {
   initialData: AboutPageAdminData;
   tokenCtx: DynamicTokenContext;
   publicSettings: PublicSettings;
   publicNavItems: PublicNavItem[];
+  aboutRoute?: ManagedRouteEntry;
 }) {
   const [doc, setDoc] = useState<FreeformDocument>(initialData.draftDoc);
   const [seo, setSeo] = useState<PageSeoMetadata>(initialData.draftSeo);
@@ -857,19 +863,19 @@ export default function AboutUsStudio({
 
   return (
     <SettingsProvider value={publicSettings}>
-      <NavProvider value={publicNavItems}>
+      <NavProvider value={publicNavItems} aboutRoute={aboutRoute}>
         <div className="-m-4 md:-m-6 h-[calc(100vh-4rem)] flex flex-col bg-slate-100 dark:bg-slate-950 overflow-hidden">
           {/* TOP STUDIO BAR */}
           <header className="h-14 px-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 overflow-x-auto">
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="font-bold text-sm text-slate-900 dark:text-white whitespace-nowrap">
-                About Us Studio
+                {aboutRoute.label} Studio
               </span>
               <a
-                href="/company/about-us"
+                href={aboutRoute.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Open live About Us page"
+                title={`Open live ${aboutRoute.label} page`}
                 className="p-1 rounded text-slate-400 hover:text-blue-600 transition-colors"
               >
                 <ExternalLink size={14} />
@@ -1621,6 +1627,8 @@ export default function AboutUsStudio({
             onClose={() => setShowSeo(false)}
             seo={seo}
             onChange={setSeo}
+            livePath={aboutRoute.href}
+            defaultTitle={aboutRoute.label}
           />
 
           <RevisionsModal

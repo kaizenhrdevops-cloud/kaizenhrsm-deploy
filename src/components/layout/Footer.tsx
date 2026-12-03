@@ -5,6 +5,8 @@
 import React from "react";
 import Link from "next/link";
 import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
+import { useAboutNavRoute } from "@/components/layout/NavProvider";
+import { resolveCompanySubmenus } from "@/lib/nav-routes";
 import { FaApple, FaGooglePlay } from "react-icons/fa";
 import { getSocialIcon } from "./social-icons";
 import type { PublicSettings } from "@/lib/public-settings";
@@ -90,6 +92,11 @@ const Footer = () => {
 
   // Active top-level nav items — hides/removes Footer sections when hidden or deleted
   const navItems = useNavItems();
+  const aboutRoute = useAboutNavRoute();
+  const resolvedCompanySubmenus = resolveCompanySubmenus(
+    companySubmenus,
+    aboutRoute
+  );
   const hrmsNav = navItems.find((item) => item.footer_section === "hrms");
   const secondarySections = navItems.filter(
     (item) =>
@@ -197,7 +204,7 @@ const Footer = () => {
                 const links =
                   section.footer_section === "resources"
                     ? resourcesSubmenus
-                    : companySubmenus;
+                    : resolvedCompanySubmenus;
 
                 return (
                   <div key={section.key}>

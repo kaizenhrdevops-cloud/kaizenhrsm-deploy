@@ -22,6 +22,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import type { Database } from "@/types/supabase";
 import { getServiceClient } from "@/lib/supabase-admin";
+import { getPublicManagedRoutes } from "@/lib/nav-items";
 import { postNewsletterTemplate } from "@/lib/email-templates/post-newsletter-template";
 
 type Admin = SupabaseClient<Database>;
@@ -320,9 +321,12 @@ async function processCampaignBatch(
       ? rawSiteUrl.replace(/\/$/, "")
       : "https://www.kaizenhrms.com";
 
-  const postPath =
-    post.category === "blog" ? "resources/blog-articles" : "company/developments";
-  const readMoreUrl = `${siteUrl}/${postPath}/${post.slug}`;
+  const managedRoutes = await getPublicManagedRoutes();
+  const routeHref =
+    post.category === "blog"
+      ? managedRoutes.blogArticles.href
+      : managedRoutes.developments.href;
+  const readMoreUrl = `${siteUrl}${routeHref}/${post.slug}`;
 
   // Re-check subscription status so anyone who unsubscribed after
   // scheduling is skipped instead of emailed.

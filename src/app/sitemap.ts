@@ -1,18 +1,16 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { getPublicManagedRoutes } from "@/lib/nav-items";
 
 export const revalidate = 3600;
 
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL || "https://kaizenhrms.com";
 
-const STATIC_ROUTES = [
+const BASE_STATIC_ROUTES = [
   "/",
-  "/company/about-us",
   "/company/contact-us",
   "/company/careers",
-  "/company/developments",
-  "/resources/blog-articles",
   "/resources/hr-checklist",
   "/resources/labour-law",
 ];
@@ -21,7 +19,14 @@ const STATIC_ROUTES = [
 // where they still exist, serve the same URLs — see docs/hrms-cms.md.
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map((route) => ({
+  const routes = await getPublicManagedRoutes();
+  const staticRoutes = [
+    ...BASE_STATIC_ROUTES,
+    routes.aboutUs.href,
+    routes.developments.href,
+    routes.blogArticles.href,
+  ];
+  const staticEntries: MetadataRoute.Sitemap = staticRoutes.map((route) => ({
     url: `${SITE_URL}${route}`,
     lastModified: new Date(),
     changeFrequency: route === "/" ? "daily" : "weekly",
@@ -47,10 +52,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         // Canonical home differs per category: blog lives under resources,
         // development updates under company. Mapping everything to the blog
         // path indexed developments at URLs that 404.
-        url: `${SITE_URL}/${
+        url: `${SITE_URL}${
           p.category === "development"
-            ? "company/developments"
-            : "resources/blog-articles"
+            ? routes.developments.href
+            : routes.blogArticles.href
         }/${p.slug}`,
         lastModified: p.updated_at
           ? new Date(p.updated_at)
