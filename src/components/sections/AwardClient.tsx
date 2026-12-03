@@ -34,14 +34,16 @@ const AwardClient = ({ image1, image2 }: AwardClientProps) => {
           >
             {images.map((img, index) => (
               <div key={index} className="w-full flex-shrink-0">
-                <div className="relative mx-auto max-w-sm aspect-[3/4] bg-slate-50 rounded-lg overflow-hidden shadow-lg">
-                  <Image
-                    src={img}
-                    alt={`Award ${index + 1}`}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 384px"
-                    className="object-cover"
-                  />
+                <div className="mx-auto max-w-sm aspect-square bg-white border border-slate-100 rounded-xl p-5 shadow-lg">
+                  <div className="relative w-full h-full">
+                    <Image
+                      src={img}
+                      alt={`Award ${index + 1}`}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 384px"
+                      className="object-contain"
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -63,17 +65,19 @@ const AwardClient = ({ image1, image2 }: AwardClientProps) => {
         </div>
 
         {/* Desktop Layout */}
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-16 lg:gap-20">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-12 xl:gap-16">
           {/* Left Image - Hidden on mobile */}
-          <div className="hidden lg:flex w-64 h-80 items-center justify-center flex-shrink-0">
-            <div className="relative w-full h-full bg-slate-50 rounded-lg overflow-hidden shadow-lg">
-              <Image
-                src={image1}
-                alt="msc_apicta logo"
-                fill
-                sizes="256px"
-                className="object-cover"
-              />
+          <div className="hidden lg:flex w-64 h-56 xl:w-72 xl:h-64 items-center justify-center flex-shrink-0">
+            <div className="w-full h-full bg-white border border-slate-100 rounded-xl p-5 shadow-lg">
+              <div className="relative w-full h-full">
+                <Image
+                  src={image1}
+                  alt="msc_apicta logo"
+                  fill
+                  sizes="(min-width: 1280px) 288px, 256px"
+                  className="object-contain"
+                />
+              </div>
             </div>
           </div>
 
@@ -106,7 +110,7 @@ const AwardClient = ({ image1, image2 }: AwardClientProps) => {
           </div>
 
           {/* Right Image - Hidden on mobile */}
-          <div className="hidden lg:flex w-80 h-96 items-center justify-center flex-shrink-0">
+          <div className="hidden lg:flex w-72 h-80 xl:w-80 xl:h-96 items-center justify-center flex-shrink-0">
             <div className="relative w-full h-full">
               <div className="absolute inset-0 bg-slate-100 rounded transform rotate-3"></div>
               <div className="relative w-full h-full rounded shadow-xl overflow-hidden">
@@ -114,7 +118,7 @@ const AwardClient = ({ image1, image2 }: AwardClientProps) => {
                   src={image2}
                   alt="msc_apicta award brochure"
                   fill
-                  sizes="320px"
+                  sizes="(min-width: 1280px) 320px, 288px"
                   className="object-contain"
                 />
               </div>
