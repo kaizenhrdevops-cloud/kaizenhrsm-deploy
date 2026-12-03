@@ -7,15 +7,21 @@ import { Resend } from "resend";
 import {
   userConfirmationTemplate,
   adminNotificationTemplate,
+  hrChecklistUserConfirmationTemplate,
+  hrChecklistAdminNotificationTemplate,
   type ContactFormData,
 } from "@/lib/email-templates/contact-templates";
+import {
+  HR_CHECKLIST_PDF_FILENAME,
+  HR_CHECKLIST_PDF_PATH,
+} from "@/lib/hr-checklist";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Shared service-role client (see src/lib/supabase-admin.ts)
 const supabase = getServiceClient();
 
-// Must match the dropdown in ContactForm.tsx — anything else is rejected
+// Must match the dropdown in src/components/forms/ContactForm.tsx — anything else is rejected
 // instead of persisted.
 const ALLOWED_COMPANY_SIZES = new Set([
   "1-50",
@@ -43,7 +49,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
     }
 
-    const { formData, captchaToken } = body;
+    const { formData, captchaToken, submissionType = "contact" } = body;
+
+    if (submissionType !== "contact" && submissionType !== "hr-checklist") {
+      return NextResponse.json({ error: "Invalid submission type." }, { status: 400 });
+    }
+    const isHrChecklist = submissionType === "hr-checklist";
 
     if (!captchaToken || typeof captchaToken !== "string") {
       return NextResponse.json({ error: "Captcha verification required" }, { status: 400 });
@@ -55,7 +66,7 @@ export async function POST(req: NextRequest) {
 
     // Throttle: every hit costs a DB row + up to 2 Resend sends.
     const rate = await checkRateLimit({
-      key: `contact:${clientIp(req)}`,
+      key: `${isHrChecklist ? "hr-checklist" : "contact"}:${clientIp(req)}`,
       limit: 5,
       windowMs: 15 * 60 * 1000,
     });
@@ -83,7 +94,11 @@ export async function POST(req: NextRequest) {
       company: String(formData.company).trim().slice(0, 150),
       email: String(formData.email).trim().toLowerCase().slice(0, 255),
       companySize: String(formData.companySize).trim().slice(0, 50),
-      message: typeof formData.message === "string" ? formData.message.trim().slice(0, 5000) : "",
+      message: isHrChecklist
+        ? `[HR Checklist] Downloaded PDF (${HR_CHECKLIST_PDF_FILENAME})`
+        : typeof formData.message === "string"
+          ? formData.message.trim().slice(0, 5000)
+          : "",
     };
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -159,12 +174,26 @@ export async function POST(req: NextRequest) {
     let userMailOk = false;
     let adminMailOk = false;
 
+    const userSubject = isHrChecklist
+      ? "Your KaizenHR Checklist PDF"
+      : "Thank You for Contacting KaizenHR";
+    const userHtml = isHrChecklist
+      ? hrChecklistUserConfirmationTemplate(contactData)
+      : userConfirmationTemplate(contactData);
+
+    const adminSubject = isHrChecklist
+      ? `📋 HR Checklist Download Lead: ${sanitizedData.company}`
+      : `🔔 New Contact Form Submission from ${sanitizedData.company}`;
+    const adminHtml = isHrChecklist
+      ? hrChecklistAdminNotificationTemplate(contactData)
+      : adminNotificationTemplate(contactData);
+
     try {
       const { error: userEmailError } = await resend.emails.send({
         from: fromAddress,
         to: sanitizedData.email,
-        subject: "Thank You for Contacting KaizenHR",
-        html: userConfirmationTemplate(contactData),
+        subject: userSubject,
+        html: userHtml,
       });
 
       if (userEmailError) {
@@ -183,8 +212,8 @@ export async function POST(req: NextRequest) {
       const { error: adminEmailError } = await resend.emails.send({
         from: fromAddress,
         to: adminEmail,
-        subject: `🔔 New Contact Form Submission from ${sanitizedData.company}`,
-        html: adminNotificationTemplate(contactData),
+        subject: adminSubject,
+        html: adminHtml,
       });
       if (adminEmailError) {
         console.error("Resend Error (Admin):", adminEmailError);
@@ -202,6 +231,20 @@ export async function POST(req: NextRequest) {
       await supabase.from("email_send_log").insert(emailLogs);
     }
 
+    const basePayload = {
+      success: true,
+      message: isHrChecklist
+        ? "HR Checklist request submitted successfully"
+        : "Contact form submitted successfully",
+      data: contact,
+      ...(isHrChecklist
+        ? {
+            downloadUrl: HR_CHECKLIST_PDF_PATH,
+            downloadFilename: HR_CHECKLIST_PDF_FILENAME,
+          }
+        : {}),
+    };
+
     // Honest response: the inquiry is saved either way (visible in admin),
     // but say so explicitly when a notification mail failed.
     if (!adminMailOk || !userMailOk) {
@@ -213,16 +256,14 @@ export async function POST(req: NextRequest) {
         .join(" and ");
       return NextResponse.json(
         {
-          success: true,
-          message: "Contact form submitted successfully",
-          data: contact,
-          mailWarning: `Your inquiry was saved, but our ${missing} email failed — we will still follow up from the dashboard queue.`,
+          ...basePayload,
+          mailWarning: `Your submission was saved, but our ${missing} email failed — we will still follow up from the dashboard queue.`,
         },
         { status: 200 }
       );
     }
 
-    return NextResponse.json({ success: true, message: "Contact form submitted successfully", data: contact }, { status: 200 });
+    return NextResponse.json(basePayload, { status: 200 });
 
   } catch (error) {
     console.error("Contact form error:", error);

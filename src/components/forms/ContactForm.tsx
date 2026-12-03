@@ -9,6 +9,25 @@ export type SubmitStatus = {
   message: string;
 };
 
+export type ContactSubmissionType = "contact" | "hr-checklist";
+
+export type ContactSubmitResult = {
+  downloadUrl?: string;
+  downloadFilename?: string;
+  mailWarning?: string;
+};
+
+export type ContactFormProps = {
+  onStatus: (status: SubmitStatus) => void;
+  submissionType?: ContactSubmissionType;
+  hideMessage?: boolean;
+  companySizeLabel?: string;
+  submitLabel?: string;
+  submittingLabel?: string;
+  successMessage?: string;
+  onSuccess?: (result: ContactSubmitResult) => void;
+};
+
 const EMPTY_FORM = {
   fullName: "",
   contactNumber: "",
@@ -52,14 +71,19 @@ function FormField({
 }
 
 /**
- * Contact form with Turnstile + submit. Extracted from contact-us page.
- * Reports result up via onStatus so the page can show the banner.
+ * Shared public lead form with Cloudflare Turnstile + submit.
+ * Used by both /company/contact-us and /resources/hr-checklist.
  */
 export default function ContactForm({
   onStatus,
-}: {
-  onStatus: (status: SubmitStatus) => void;
-}) {
+  submissionType = "contact",
+  hideMessage = false,
+  companySizeLabel = "Company Size",
+  submitLabel = "Send Message",
+  submittingLabel = "Sending...",
+  successMessage = "Thank you! Your message has been sent successfully. We'll get back to you soon.",
+  onSuccess,
+}: ContactFormProps) {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -159,14 +183,25 @@ export default function ContactForm({
     setIsSubmitting(true);
 
     try {
+      const payloadFormData = hideMessage
+        ? {
+            fullName: formData.fullName,
+            contactNumber: formData.contactNumber,
+            company: formData.company,
+            email: formData.email,
+            companySize: formData.companySize,
+          }
+        : formData;
+
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          formData,
+          formData: payloadFormData,
           captchaToken,
+          submissionType,
         }),
       });
 
@@ -178,8 +213,13 @@ export default function ContactForm({
 
       onStatus({
         type: "success",
-        message:
-          "Thank you! Your message has been sent successfully. We'll get back to you soon.",
+        message: successMessage,
+      });
+
+      onSuccess?.({
+        downloadUrl: data.downloadUrl,
+        downloadFilename: data.downloadFilename,
+        mailWarning: data.mailWarning,
       });
 
       setFormData(EMPTY_FORM);
@@ -195,7 +235,9 @@ export default function ContactForm({
         }
       }
 
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (submissionType === "contact") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } catch (error: unknown) {
       onStatus({
         type: "error",
@@ -265,7 +307,7 @@ export default function ContactForm({
         </FormField>
       </div>
 
-      <FormField label="Company Size" required>
+      <FormField label={companySizeLabel} required>
         <div className="relative">
           <select
             name="companySize"
@@ -302,17 +344,19 @@ export default function ContactForm({
         </div>
       </FormField>
 
-      <FormField label="Message">
-        <textarea
-          name="message"
-          value={formData.message}
-          onChange={handleInputChange}
-          rows={5}
-          disabled={isSubmitting}
-          className={inputClassName}
-          placeholder="Tell us about your HR needs..."
-        />
-      </FormField>
+      {!hideMessage && (
+        <FormField label="Message">
+          <textarea
+            name="message"
+            value={formData.message}
+            onChange={handleInputChange}
+            rows={5}
+            disabled={isSubmitting}
+            className={inputClassName}
+            placeholder="Tell us about your HR needs..."
+          />
+        </FormField>
+      )}
 
       {/* Cloudflare Turnstile (visible, explicitly rendered) */}
       <div className="flex justify-center py-2">
@@ -322,7 +366,7 @@ export default function ContactForm({
       <button
         type="submit"
         disabled={isSubmitting || !captchaToken}
-        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 px-8 rounded-xl text-base font-semibold shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl transform hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none"
+        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-4 px-8 rounded-xl text-base font-semibold shadow-lg shadow-blue-500/30 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl transform hover:scale-[1.01] active:scale-[0.99] transition-all duration-300 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none cursor-pointer"
       >
         {isSubmitting ? (
           <>
@@ -346,12 +390,12 @@ export default function ContactForm({
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               ></path>
             </svg>
-            Sending...
+            {submittingLabel}
           </>
         ) : (
           <>
             <Send className="w-5 h-5" />
-            Send Message
+            {submitLabel}
           </>
         )}
       </button>

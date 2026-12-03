@@ -219,9 +219,16 @@ export default function ContactsPage() {
       sortable: true,
       render: (row) => (
         <div className="flex flex-col">
-          <span className="font-medium text-slate-900 dark:text-white">
-            {row.full_name}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-slate-900 dark:text-white">
+              {row.full_name}
+            </span>
+            {row.message?.startsWith("[HR Checklist]") && (
+              <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2 py-0.5 text-[11px] font-medium text-teal-700 dark:border-teal-800 dark:bg-teal-900/30 dark:text-teal-300">
+                HR Checklist
+              </span>
+            )}
+          </div>
           <span className="text-xs text-slate-500">{row.business_email}</span>
         </div>
       ),

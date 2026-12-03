@@ -1,7 +1,12 @@
-import React from "react";
+import type { Metadata } from "next";
+import HrChecklistClient from "./HrChecklistClient";
 
-const page = () => {
-  return <div>hr-checklist</div>;
+export const metadata: Metadata = {
+  title: "HR Modules Checklist | KaizenHR",
+  description:
+    "Download the KaizenHR comprehensive HR modules checklist PDF for your organization.",
 };
 
-export default page;
+export default function HrChecklistPage() {
+  return <HrChecklistClient />;
+}

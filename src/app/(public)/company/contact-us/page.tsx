@@ -9,7 +9,7 @@ import type { PublicSettings } from "@/lib/public-settings";
 import { useSettings } from "@/components/layout/SettingsProvider";
 // CHANGED: also import the new ContactMap export
 import ContactInfoCards, { ContactMap } from "./ContactInfoCards";
-import ContactForm, { type SubmitStatus } from "./ContactForm";
+import ContactForm, { type SubmitStatus } from "@/components/forms/ContactForm";
 import {
   typeBody,
   typeDisplay,
