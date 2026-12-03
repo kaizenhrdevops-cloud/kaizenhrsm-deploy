@@ -2,8 +2,8 @@
 // Keeps cold opens feeling fast even when Supabase is waking up.
 export default function PublicLoading() {
   return (
-    <div className="min-h-screen bg-slate-50 animate-pulse">
-      <div className="bg-white border-b border-gray-200 mt-6">
+    <div className="min-h-screen animate-pulse">
+      <div className="border-b border-gray-200 mt-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           <div className="h-12 w-64 bg-gray-200 rounded-lg mt-8" />
         </div>

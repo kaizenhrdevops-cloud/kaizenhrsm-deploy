@@ -475,18 +475,18 @@ export function autoLayoutSectionMobile(
  */
 export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
   version: 1,
-  pageBgColor: "#F8FAFB",
+  pageBgColor: "#FFFFFF",
   sections: [
     // =========================================================================
-    // SECTION 1: ASYMMETRIC BRAND TEAL HERO
+    // SECTION 1: WHITE DOTTED ENTERPRISE HERO
     // =========================================================================
     {
       id: "sec-hero",
       name: "Hero Banner",
-      backgroundType: "gradient",
-      backgroundColor: "#008080",
+      backgroundType: "solid",
+      backgroundColor: "#FFFFFF",
       backgroundGradient: BRAND_HERO_GRADIENT,
-      showGridPattern: true,
+      showGridPattern: false,
       desktopHeight: 540,
       mobileHeight: 710,
       elements: [
@@ -508,9 +508,9 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
             lineHeight: 1.2,
             letterSpacing: 0.08,
             textAlign: "center",
-            color: "#CCFBF1",
-            backgroundColor: "rgba(255,255,255,0.12)",
-            borderColor: "rgba(255,255,255,0.24)",
+            color: "#0F766E",
+            backgroundColor: "#F0FDFA",
+            borderColor: "#99F6E4",
             borderRadius: 999,
             padding: 8,
           },
@@ -532,7 +532,7 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
             lineHeight: 1.15,
             letterSpacing: -0.025,
             textAlign: "left",
-            color: "#FFFFFF",
+            color: "#0F2544",
           },
         },
         {
@@ -552,7 +552,7 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
             fontWeight: "400",
             lineHeight: 1.65,
             textAlign: "left",
-            color: "rgba(255,255,255,0.88)",
+            color: "#475569",
           },
         },
         {
@@ -592,15 +592,14 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
             hoverEffect: "scale",
             showArrow: false,
             shadow: "none",
-            backgroundColor: "transparent",
-            textColor: "#FFFFFF",
-            borderColor: "rgba(255,255,255,0.45)",
+            backgroundColor: "#FFFFFF",
+            textColor: "#0F2544",
+            borderColor: "#CBD5E1",
             borderRadius: 999,
             fontSize: 14,
           },
         },
-        // Right Showcase Card — cleanly frames the image on matching white so
-        // there are zero white sidebars!
+        // Right Showcase Card — cleanly frames the image on matching white
         {
           id: "el-hero-card-bg",
           name: "Showcase Card Frame",
@@ -611,7 +610,7 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
           props: {
             shapeKind: "rectangle",
             backgroundColor: "#FFFFFF",
-            borderColor: "rgba(255,255,255,0.6)",
+            borderColor: "#E2E8F0",
             borderWidth: 1,
             borderRadius: 24,
             shadow: "2xl",
@@ -762,7 +761,7 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
       id: "sec-story",
       name: "Our Story & Milestones",
       backgroundType: "solid",
-      backgroundColor: "#F8FAFB",
+      backgroundColor: "#FFFFFF",
       backgroundGradient: BRAND_HERO_GRADIENT,
       showGridPattern: false,
       desktopHeight: 676,
@@ -1133,7 +1132,7 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
       id: "sec-cta",
       name: "Closing CTA Banner",
       backgroundType: "solid",
-      backgroundColor: "#F8FAFB",
+      backgroundColor: "#FFFFFF",
       backgroundGradient: BRAND_HERO_GRADIENT,
       showGridPattern: false,
       desktopHeight: 332,
@@ -1282,7 +1281,7 @@ export function normalizeFreeformDocument(raw: unknown): FreeformDocument {
       pageBgColor:
         typeof doc.pageBgColor === "string" && doc.pageBgColor
           ? doc.pageBgColor
-          : "#F8FAFB",
+          : "#FFFFFF",
       sections: doc.sections.map((sec, idx) => ({
         id: sec.id || `sec-${idx}`,
         name: sec.name || `Section ${idx + 1}`,

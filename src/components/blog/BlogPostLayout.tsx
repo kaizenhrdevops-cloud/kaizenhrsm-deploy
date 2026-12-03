@@ -181,7 +181,7 @@ export default function BlogPostLayout({
   return (
     <div className="min-h-screen">
       <Navbar />
-      <div className="relative bg-slate-50/70 backdrop-blur-[1px] border-b border-slate-200/60 mt-16">
+      <div className="relative border-b border-slate-200/60 mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-5 gap-12 items-center py-12">
             <div className="md:col-span-2 p-6 md:p-0 flex flex-col justify-center">

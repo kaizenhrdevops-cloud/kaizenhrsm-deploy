@@ -41,28 +41,12 @@ const ContactUsPage = () => {
       <Navbar />
 
       <main>
-        {/* CHANGED: Hero uses brand teal (#008080) with a soft #1853E9 glow in
-            the top-right, instead of blue-900 -> teal. Gradient is inline
-            style so the rgba/radial syntax can't be mangled by Tailwind. */}
-        <div
-          className="relative overflow-hidden text-white"
-          style={{
-            backgroundImage:
-              "radial-gradient(60% 90% at 90% 0%, rgba(24,83,233,0.45) 0%, transparent 60%), linear-gradient(135deg, #005c5c 0%, #008080 55%, #12a3a0 100%)",
-          }}
-        >
-          <div className="absolute inset-0 bg-[url('/grid-pattern.svg')] opacity-10"></div>
-          {/* CHANGED: centering math with the 80px fixed navbar.
-              Below lg (no overlap): pt = pb + 80px  -> pt 144 / pb 64.
-              At lg the form card overlaps the hero by 64px (lg:-mt-32 on the
-              card minus the 64px top padding of the content area), so
-              pt = pb + (80 - 64) -> pt 144 / pb 128 (lg:pb-32).
-              If you change the overlap, keep pt - pb = 80px - overlap. */}
-          <div className="relative mx-auto flex min-h-[400px] max-w-7xl flex-col items-center justify-center px-4 pb-16 pt-[calc(80px+4rem)] text-center sm:px-6 md:min-h-[460px] lg:px-8 lg:pb-32">
-            <h1 className={`${typeDisplay} mb-6`}>
+        <div className="border-b border-slate-200/70">
+          <div className="relative mx-auto flex max-w-7xl flex-col items-center justify-center px-4 pb-12 pt-[calc(80px+3.5rem)] text-center sm:px-6 md:pb-14 md:pt-[calc(80px+4.5rem)] lg:px-8">
+            <h1 className={`${typeDisplay} mb-5 text-[#0F2544]`}>
               Let&apos;s Start a Conversation
             </h1>
-            <p className={`${typeLead} max-w-3xl text-white/85`}>
+            <p className={`${typeLead} max-w-3xl text-slate-600`}>
               Whether you have questions about our modules or need a custom
               solution, our team is ready to help you transform your HR.
             </p>
@@ -82,9 +66,8 @@ const ContactUsPage = () => {
               <ContactInfoCards settings={settings} />
             </div>
 
-            {/* CHANGED: form card overlaps the hero on desktop (lg:-mt-32),
-                plain white card, no purple/blue blur blobs. */}
-            <div className="relative z-10 overflow-hidden rounded-3xl border border-[#F1F5FA] bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 md:p-10 lg:-mt-32">
+            {/* Plain white card sitting cleanly on the white dotted backdrop. */}
+            <div className="relative z-10 overflow-hidden rounded-3xl border border-[#F1F5FA] bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 md:p-10">
               {/* CHANGED: compact left-aligned header (icon beside title)
                   so the card is shorter and fits a laptop screen better */}
               <div className="mb-8 flex items-start gap-4">

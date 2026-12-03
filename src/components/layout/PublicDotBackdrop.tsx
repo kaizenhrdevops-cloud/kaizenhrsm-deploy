@@ -21,10 +21,10 @@ export default function PublicDotBackdrop({
   }
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-white via-slate-50/70 to-slate-100/80 text-slate-900">
+    <div className="relative min-h-screen bg-white text-slate-900">
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-dot-grid opacity-45"
+        className="pointer-events-none fixed inset-0 z-0 bg-dot-grid opacity-55"
       />
       <div className="relative z-10">{children}</div>
     </div>

@@ -23,7 +23,7 @@ const RelatedModulesSection = ({
   title = "One System. Infinite HR Possibilities",
 }: RelatedModulesSectionProps) => {
   return (
-    <div className="bg-slate-50/55 border-t border-slate-200/70">
+    <div className="border-t border-slate-200/70">
       <Container className="py-14 md:py-20">
         <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-center text-gray-800 text-balance">
           {title}

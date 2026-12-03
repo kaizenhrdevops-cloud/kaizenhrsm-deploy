@@ -456,6 +456,7 @@ export function HrmsTemplateContent({
           doc={module.freeform_doc}
           tokenCtx={tokenCtx}
           forcedBreakpoint={forcedBreakpoint}
+          whiteDottedBackdrop={!isPreview}
         />
         {theme.showRelatedModules !== false && relatedModules.length > 0 && (
           <RelatedModulesSection modules={relatedModules} />
@@ -466,7 +467,9 @@ export function HrmsTemplateContent({
 
   // 2. CLASSIC HRMS TEMPLATE MODE
   if (theme.heroStyle === "classic-centered") {
-    const heroBgClass = CLASSIC_HERO_BG[module.hero_bg] || (isPreview ? "bg-white" : "");
+    const heroBgClass = isPreview
+      ? CLASSIC_HERO_BG[module.hero_bg] || "bg-white"
+      : "";
     const hasHeroImg = Boolean(module.image_src);
 
     return (
@@ -492,12 +495,18 @@ export function HrmsTemplateContent({
 
         <div>
           {sections.map((sec, idx) => (
-            <ClassicOrRichBand key={sec.id || idx} section={sec} index={idx} theme={theme} />
+            <ClassicOrRichBand
+              key={sec.id || idx}
+              section={sec}
+              index={idx}
+              theme={theme}
+              isPreview={isPreview}
+            />
           ))}
         </div>
 
         {module.outro_text && !sections.some((s) => s.section_type === "closing_banner") && (
-          <div className="bg-slate-100 border-t border-slate-200/60">
+          <div className={isPreview ? "bg-slate-100 border-t border-slate-200/60" : "border-t border-slate-200/60"}>
             <Container className="py-12 md:py-16 text-center">
               <p className="max-w-3xl mx-auto text-base md:text-lg text-gray-600 leading-7 text-balance">
                 {module.outro_text}
@@ -549,17 +558,29 @@ export function HrmsTemplateContent({
         ? "image"
         : "diagram";
 
-  const isBrandGradientHero = theme.heroStyle === "brand-gradient";
+  const isBrandGradientHero = isPreview && theme.heroStyle === "brand-gradient";
   const sectionPadding = isPreview ? "py-12 lg:py-16" : "pt-28 pb-16 lg:pt-32 lg:pb-24";
-  const usesDefaultLightSurface =
-    theme.bgFrom.toUpperCase() === "#FFFFFF" &&
-    theme.bgVia.toUpperCase() === "#F8FAFC" &&
-    theme.bgTo.toUpperCase() === "#F1F5F9";
-  // Public pages sit inside PublicDotBackdrop which already renders the dot grid.
-  // Only draw an internal surface/pattern here inside Admin Preview or when customized.
-  const shouldPaintSectionGradient = isPreview || !usesDefaultLightSurface;
-  const shouldPaintDots =
-    theme.backdropPattern === "dots" && (isPreview || !usesDefaultLightSurface);
+  // Public pages sit inside PublicDotBackdrop (pure white dotted from top to
+  // bottom). Only paint theme gradient or internal pattern inside Admin Preview.
+  const shouldPaintSectionGradient = isPreview;
+  const shouldPaintDots = isPreview && theme.backdropPattern === "dots";
+  const needsReadableLightEyebrow =
+    !isPreview &&
+    (theme.heroStyle === "brand-gradient" ||
+      theme.eyebrowBg.trim().toLowerCase().startsWith("rgba(255"));
+  const heroEyebrowStyle = needsReadableLightEyebrow
+    ? {
+        bg: "#F0FDFA",
+        text: "#0F766E",
+        border: "#99F6E4",
+        dot: "#008080",
+      }
+    : {
+        bg: theme.eyebrowBg,
+        text: theme.eyebrowText,
+        border: theme.eyebrowBorder,
+        dot: theme.eyebrowDot,
+      };
 
   type RenderChunk =
     | { kind: "legacy_grid"; items: HrmsStructuredSection[] }
@@ -587,7 +608,7 @@ export function HrmsTemplateContent({
 
   return (
     <div style={{ fontFamily: fontFamilyCss }}>
-      {/* Brand Gradient Hero Band */}
+      {/* Brand Gradient Hero Band (Admin Preview only — public site keeps white dotted backdrop) */}
       {isBrandGradientHero && (
         <section className={`relative overflow-hidden text-white ${isPreview ? "py-14" : "pt-28 pb-16 lg:pt-32 lg:pb-20"}`} style={{ backgroundImage: BRAND_HERO_GRADIENT }}>
           {theme.backdropPattern === "grid" && (
@@ -663,7 +684,7 @@ export function HrmsTemplateContent({
         {shouldPaintDots && (
           <div className="pointer-events-none absolute inset-0 opacity-45 bg-dot-grid" aria-hidden="true" />
         )}
-        {theme.backdropPattern === "grid" && (
+        {isPreview && theme.backdropPattern === "grid" && (
           <div className="pointer-events-none absolute inset-0 opacity-35 bg-line-grid" aria-hidden="true" />
         )}
 
@@ -673,9 +694,13 @@ export function HrmsTemplateContent({
               <div className={theme.heroStyle === "minimal" || resolvedVisualType === "none" ? "lg:col-span-12 max-w-3xl" : "lg:col-span-6"}>
                 <div
                   className="inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider"
-                  style={{ backgroundColor: theme.eyebrowBg, color: theme.eyebrowText, borderColor: theme.eyebrowBorder }}
+                  style={{
+                    backgroundColor: heroEyebrowStyle.bg,
+                    color: heroEyebrowStyle.text,
+                    borderColor: heroEyebrowStyle.border,
+                  }}
                 >
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: theme.eyebrowDot }} />
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: heroEyebrowStyle.dot }} />
                   {hero.eyebrow || "Kaizen HRMS Module"}
                 </div>
 
@@ -1041,14 +1066,16 @@ function ClassicOrRichBand({
   section,
   index,
   theme,
+  isPreview = false,
 }: {
   section: HrmsStructuredSection;
   index: number;
   theme: HrmsTemplateTheme;
+  isPreview?: boolean;
 }) {
   if (section.section_type !== "feature") {
     return (
-      <div className="bg-slate-50/70 py-12">
+      <div className={isPreview ? "bg-slate-50/70 py-12" : "py-12"}>
         <div className="mx-auto max-w-[1140px] px-4 sm:px-6 lg:px-8">
           <StructuredSectionBlock section={section} theme={theme} moduleName="" />
         </div>
@@ -1058,11 +1085,13 @@ function ClassicOrRichBand({
 
   const cfg = section.config || {};
   const hasMedia = section.media_type !== "none" && Boolean(section.media_src);
-  const bgStyle: React.CSSProperties | undefined = cfg.customGradient
-    ? { backgroundImage: cfg.customGradient }
-    : cfg.customBg
-      ? { backgroundColor: sanitizeCssColor(cfg.customBg, "#FFFFFF") }
-      : undefined;
+  const bgStyle: React.CSSProperties | undefined = !isPreview
+    ? undefined
+    : cfg.customGradient
+      ? { backgroundImage: cfg.customGradient }
+      : cfg.customBg
+        ? { backgroundColor: sanitizeCssColor(cfg.customBg, "#FFFFFF") }
+        : undefined;
 
   const isCentered = section.layout === "center" || section.layout === "full-width";
   const padClass =
@@ -1095,7 +1124,10 @@ function ClassicOrRichBand({
   );
 
   return (
-    <div style={bgStyle} className={`${bgStyle ? "" : section.bg_color || "bg-white"} ${index === 0 ? "" : "border-t border-slate-100/80"}`}>
+    <div
+      style={bgStyle}
+      className={`${!isPreview ? "" : bgStyle ? "" : section.bg_color || "bg-white"} ${index === 0 ? "" : "border-t border-slate-100/80"}`}
+    >
       <Container className={padClass}>
         {hasMedia && (section.layout === "left-media" || section.layout === "right-media") ? (
           <div className={`flex flex-col items-center gap-8 lg:gap-12 ${section.layout === "right-media" ? "lg:flex-row-reverse" : "lg:flex-row"}`}>
