@@ -3,7 +3,7 @@
 
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   FONT_FAMILY_OPTIONS,
   resolveFontFamilyCss,
@@ -72,15 +72,7 @@ export function ThemeControls({
   theme: HrmsTemplateTheme;
   onChange: (next: HrmsTemplateTheme) => void;
 }) {
-  const [newPill, setNewPill] = useState("");
   const patch = (p: Partial<HrmsTemplateTheme>) => onChange({ ...theme, ...p });
-
-  const addTrustPill = () => {
-    const clean = newPill.trim();
-    if (!clean) return;
-    patch({ defaultTrustPills: [...theme.defaultTrustPills, clean] });
-    setNewPill("");
-  };
 
   return (
     <div className="space-y-6">
@@ -176,62 +168,29 @@ export function ThemeControls({
           <ColorPickerRow label="Section Gradient Middle" value={theme.bgVia} onChange={(bgVia) => patch({ paletteId: "custom", bgVia })} />
           <ColorPickerRow label="Section Gradient Bottom" value={theme.bgTo} onChange={(bgTo) => patch({ paletteId: "custom", bgTo })} />
           <ColorPickerRow label="Closing Banner Background" value={theme.closingBannerBg} onChange={(closingBannerBg) => patch({ paletteId: "custom", closingBannerBg })} />
-          <ColorPickerRow label="Closing Banner Eyebrow" value={theme.closingBannerEyebrow} onChange={(closingBannerEyebrow) => patch({ paletteId: "custom", closingBannerEyebrow })} />
+          <ColorPickerRow label="Closing Banner Header" value={theme.closingBannerEyebrow} onChange={(closingBannerEyebrow) => patch({ paletteId: "custom", closingBannerEyebrow })} />
           <ColorPickerRow label="Eyebrow Pill Dot / Border" value={theme.eyebrowDot} onChange={(eyebrowDot) => patch({ paletteId: "custom", eyebrowDot, eyebrowBorder: eyebrowDot })} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-700">
-        <div className="space-y-3">
-          <label className="block space-y-1">
-            <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
-              <span>Card Corner Radius</span>
-              <span>{theme.cardRadius}px</span>
-            </div>
-            <input type="range" min={0} max={28} value={theme.cardRadius} onChange={(e) => patch({ cardRadius: Number(e.target.value) })} className="w-full accent-blue-600" />
-          </label>
-
-          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 cursor-pointer">
-            <div>
-              <p className="text-xs font-semibold text-slate-800 dark:text-white">
-                Show &quot;One System. Infinite HR Possibilities&quot;
-              </p>
-              <p className="text-[11px] text-slate-500">Displays Related Modules cards at the bottom of the page.</p>
-            </div>
-            <input type="checkbox" checked={theme.showRelatedModules !== false} onChange={(e) => patch({ showRelatedModules: e.target.checked })} className="h-4 w-4 rounded text-blue-600" />
-          </label>
-        </div>
-
-        <div className="space-y-2">
-          <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">Default Closing Banner Trust Pills</span>
-          <div className="flex flex-wrap gap-1.5">
-            {theme.defaultTrustPills.map((pill, i) => (
-              <span key={i} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200">
-                <span>{pill}</span>
-                <button
-                  type="button"
-                  onClick={() => patch({ defaultTrustPills: theme.defaultTrustPills.filter((_, idx) => idx !== i) })}
-                  className="text-slate-400 hover:text-red-500 cursor-pointer"
-                >
-                  <Trash2 size={12} />
-                </button>
-              </span>
-            ))}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center pt-2 border-t border-slate-200 dark:border-slate-700">
+        <label className="block space-y-1">
+          <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+            <span>Card Corner Radius</span>
+            <span>{theme.cardRadius}px</span>
           </div>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={newPill}
-              onChange={(e) => setNewPill(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTrustPill(); } }}
-              placeholder="Add trust badge e.g. Audit-Ready Governance"
-              className={INPUT_CLS}
-            />
-            <button type="button" onClick={addTrustPill} className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold hover:opacity-90 shrink-0 cursor-pointer">
-              <Plus size={14} />
-            </button>
+          <input type="range" min={0} max={28} value={theme.cardRadius} onChange={(e) => patch({ cardRadius: Number(e.target.value) })} className="w-full accent-blue-600" />
+        </label>
+
+        <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 cursor-pointer">
+          <div>
+            <p className="text-xs font-semibold text-slate-800 dark:text-white">
+              Show &quot;One System. Infinite HR Possibilities&quot;
+            </p>
+            <p className="text-[11px] text-slate-500">Displays Related Modules cards at the bottom of the page.</p>
           </div>
-        </div>
+          <input type="checkbox" checked={theme.showRelatedModules !== false} onChange={(e) => patch({ showRelatedModules: e.target.checked })} className="h-4 w-4 rounded text-blue-600" />
+        </label>
       </div>
     </div>
   );

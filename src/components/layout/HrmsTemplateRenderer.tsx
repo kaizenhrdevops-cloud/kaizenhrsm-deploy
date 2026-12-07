@@ -269,7 +269,6 @@ function ClosingBannerBlock({
   title,
   description,
   richHtml,
-  pills,
   ctaLabel,
   ctaHref,
   secondaryCtaLabel,
@@ -283,7 +282,6 @@ function ClosingBannerBlock({
   title?: string;
   description: string;
   richHtml?: string;
-  pills: string[];
   ctaLabel?: string;
   ctaHref?: string;
   secondaryCtaLabel?: string;
@@ -293,12 +291,10 @@ function ClosingBannerBlock({
   textColor: string;
   cardRadius: number;
 }) {
-  const cleanPills = pills.filter((p) => p.trim() !== "");
   const safeBg = sanitizeCssColor(bgColor, "#0F2544");
-  const safeEyebrow = sanitizeCssColor(eyebrowColor, "#F59E0B");
+  const safeEyebrow = sanitizeCssColor(eyebrowColor, "#FCD34D");
   const safeText = sanitizeCssColor(textColor, "#FFFFFF");
   const isDefaultNavy = safeBg.toUpperCase() === "#0F2544";
-  const singleRowDesktop = cleanPills.length <= 3;
 
   return (
     <div
@@ -309,7 +305,7 @@ function ClosingBannerBlock({
           : undefined,
         borderRadius: `${Math.max(cardRadius, 20)}px`,
       }}
-      className="relative overflow-hidden px-6 py-8 sm:px-10 sm:py-11 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
+      className="relative overflow-hidden px-6 py-10 sm:px-10 sm:py-12 text-white shadow-[0_20px_50px_rgba(15,37,68,0.22)]"
     >
       {/* Top 3px Blue -> Gold -> Blue Accent Stripe */}
       <div
@@ -320,87 +316,60 @@ function ClosingBannerBlock({
         }}
       />
 
-      <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center lg:gap-8">
-        {/* Left: Amber-Dot Eyebrow + Bold Statement */}
-        <div className="w-full min-w-0 lg:w-[36%] lg:shrink-0">
-          {eyebrow && (
-            <p
-              className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em]"
-              style={{ color: safeEyebrow }}
-            >
-              <span
-                className="h-2 w-2 rounded-full shrink-0"
-                style={{ backgroundColor: safeEyebrow }}
-              />
-              <span>{eyebrow}</span>
-            </p>
-          )}
+      <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
+        {eyebrow && (
+          <h2
+            className="text-2xl font-extrabold tracking-tight sm:text-3xl"
+            style={{ color: safeEyebrow }}
+          >
+            {eyebrow}
+          </h2>
+        )}
 
-          {title && title !== eyebrow && (
-            <h2 className="mt-2.5 text-xl font-bold text-white sm:text-2xl">
-              {title}
-            </h2>
-          )}
+        {title && title !== eyebrow && (
+          <h3 className="mt-2.5 text-lg font-bold text-white sm:text-xl">
+            {title}
+          </h3>
+        )}
 
-          {richHtml && richHtml.trim() ? (
-            <div
-              className={`mt-4 text-xl sm:text-[24px] font-bold leading-[1.35] tracking-tight [&_strong]:text-white [&_a]:text-amber-300 ${RICH_HTML_CLASSES}`}
-              style={{ color: safeText }}
-              dangerouslySetInnerHTML={{
-                __html: sanitizeHrmsRichHtml(richHtml),
-              }}
-            />
-          ) : (
-            <p
-              className="mt-4 text-xl sm:text-[24px] font-bold leading-[1.35] tracking-tight"
-              style={{ color: safeText }}
-            >
-              {description}
-            </p>
-          )}
-        </div>
+        {richHtml && richHtml.trim() ? (
+          <div
+            className={`mt-4 max-w-2xl text-base font-medium leading-relaxed sm:text-xl [&_strong]:text-white [&_a]:text-amber-300 ${RICH_HTML_CLASSES}`}
+            style={{ color: safeText }}
+            dangerouslySetInnerHTML={{
+              __html: sanitizeHrmsRichHtml(richHtml),
+            }}
+          />
+        ) : (
+          <p
+            className="mt-4 max-w-2xl text-base font-medium leading-relaxed sm:text-xl"
+            style={{ color: safeText }}
+          >
+            {description}
+          </p>
+        )}
 
-        {/* Right: 1 Horizontal Row on Desktop, 1 Vertical Column on Mobile */}
-        <div className="w-full min-w-0 flex flex-col items-stretch gap-4 lg:flex-1 lg:items-end">
-          {cleanPills.length > 0 && (
-            <div
-              className={`w-full flex flex-col gap-2.5 lg:w-auto lg:flex-row lg:items-center lg:justify-end ${
-                singleRowDesktop ? "lg:flex-nowrap" : "lg:flex-wrap"
-              }`}
-            >
-              {cleanPills.map((pill, i) => (
-                <span
-                  key={i}
-                  className="w-full lg:w-auto inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] px-3.5 py-2.5 text-center text-xs xl:text-[13px] font-medium leading-snug text-white/95 backdrop-blur-xs lg:whitespace-nowrap"
-                >
-                  {pill}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {(ctaLabel || secondaryCtaLabel) && (
-            <div className="flex flex-col sm:flex-row gap-2.5 lg:justify-end">
-              {ctaLabel && (
-                <Link
-                  href={sanitizeHref(ctaHref || "/company/contact-us")}
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
-                >
-                  <span>{ctaLabel}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              )}
-              {secondaryCtaLabel && (
-                <Link
-                  href={sanitizeHref(secondaryCtaHref || "/company/contact-us")}
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
-                >
-                  {secondaryCtaLabel}
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
+        {(ctaLabel || secondaryCtaLabel) && (
+          <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+            {ctaLabel && (
+              <Link
+                href={sanitizeHref(ctaHref || "/company/contact-us")}
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300"
+              >
+                <span>{ctaLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+            {secondaryCtaLabel && (
+              <Link
+                href={sanitizeHref(secondaryCtaHref || "/company/contact-us")}
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+              >
+                {secondaryCtaLabel}
+              </Link>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -776,7 +745,6 @@ export function HrmsTemplateContent({
             <ClosingBannerBlock
               eyebrow="Built for Enterprise Confidence"
               description={module.outro_text}
-              pills={theme.defaultTrustPills}
               bgColor={theme.closingBannerBg}
               eyebrowColor={theme.closingBannerEyebrow}
               textColor={theme.closingBannerText}
@@ -939,7 +907,6 @@ function StructuredSectionBlock({
           title={section.subtitle || undefined}
           description={section.description}
           richHtml={cfg.richHtml}
-          pills={Array.isArray(cfg.pills) ? cfg.pills : theme.defaultTrustPills}
           ctaLabel={cfg.ctaLabel}
           ctaHref={cfg.ctaHref}
           secondaryCtaLabel={cfg.secondaryCtaLabel}

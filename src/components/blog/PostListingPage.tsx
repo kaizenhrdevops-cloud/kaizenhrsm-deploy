@@ -16,7 +16,14 @@ import {
   typeMeta,
   typeSmall,
 } from "@/components/ui/typography";
-import { ArrowRight, Search, X, Calendar, Image as ImageIcon } from "lucide-react";
+import {
+  ArrowRight,
+  Search,
+  X,
+  Calendar,
+  Image as ImageIcon,
+} from "lucide-react";
+import Image from "next/image";
 
 export type PostBlock = {
   type: string;
@@ -84,11 +91,15 @@ function getPostSnippet(post: ListingPost, maxWords = 14): string | null {
     fullText = post.excerpt.trim();
   } else if (post.post_blocks && post.post_blocks.length > 0) {
     const sorted = [...post.post_blocks].sort(
-      (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0)
+      (a, b) => (a.order_index ?? 0) - (b.order_index ?? 0),
     );
     const textPieces: string[] = [];
     for (const b of sorted) {
-      if (b.type === "paragraph" || b.type === "heading" || b.type === "quote") {
+      if (
+        b.type === "paragraph" ||
+        b.type === "heading" ||
+        b.type === "quote"
+      ) {
         const text = extractPlainText(b.content).trim();
         if (text) textPieces.push(text);
       }
@@ -96,11 +107,7 @@ function getPostSnippet(post: ListingPost, maxWords = 14): string | null {
     fullText = textPieces.join(" ");
   }
 
-  const words = fullText
-    .replace(/\s+/g, " ")
-    .trim()
-    .split(" ")
-    .filter(Boolean);
+  const words = fullText.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
 
   if (words.length === 0) return null;
 
@@ -156,10 +163,12 @@ function PostListingContent({
 
       const { data, error } = await supabase
         .from("posts")
-        .select(`
+        .select(
+          `
           id, title, slug, excerpt, featured_image, published_at,
           post_blocks(type, content, order_index)
-        `)
+        `,
+        )
         .eq("category", category)
         .eq("status", "published")
         .order("published_at", { ascending: false })
@@ -185,7 +194,10 @@ function PostListingContent({
     router.push(`${pathname}${qs ? `?${qs}` : ""}`, { scroll: false });
 
     if (contentTopRef.current) {
-      const topOffset = contentTopRef.current.getBoundingClientRect().top + window.scrollY - 100;
+      const topOffset =
+        contentTopRef.current.getBoundingClientRect().top +
+        window.scrollY -
+        100;
       window.scrollTo({ top: topOffset, behavior: "smooth" });
     }
   };
@@ -210,13 +222,14 @@ function PostListingContent({
 
       <main className="flex-grow pt-24 sm:pt-28 pb-20">
         {/* Header Section */}
-        <div ref={contentTopRef} className="border-b border-gray-100 pb-8 sm:pb-10">
+        <div
+          ref={contentTopRef}
+          className="border-b border-gray-100 pb-8 sm:pb-10"
+        >
           <Container>
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
               <div>
-                <h1 className={`${typeDisplay} text-gray-900`}>
-                  {title}
-                </h1>
+                <h1 className={`${typeDisplay} text-gray-900`}>{title}</h1>
                 {subtitle && (
                   <p className={`mt-3 max-w-2xl text-gray-600 ${typeLead}`}>
                     {subtitle}
@@ -298,7 +311,9 @@ function PostListingContent({
                 <Search className="w-7 h-7" />
               </div>
               <h2 className={`${typeH3} text-gray-900 mb-2`}>
-                {searchQuery ? "No matching articles found" : "No articles found"}
+                {searchQuery
+                  ? "No matching articles found"
+                  : "No articles found"}
               </h2>
               <p className={`${typeSmall} text-gray-600 max-w-md mx-auto mb-6`}>
                 {searchQuery
@@ -329,8 +344,12 @@ function PostListingContent({
                 <div className="flex items-center justify-between text-sm text-gray-500 pb-2 border-b border-gray-100">
                   <span>
                     Found {filteredPosts.length}{" "}
-                    {filteredPosts.length === 1 ? "article" : "articles"} matching &quot;
-                    <span className="font-semibold text-gray-900">{searchQuery}</span>&quot;
+                    {filteredPosts.length === 1 ? "article" : "articles"}{" "}
+                    matching &quot;
+                    <span className="font-semibold text-gray-900">
+                      {searchQuery}
+                    </span>
+                    &quot;
                   </span>
                   <button
                     onClick={() => setSearchQuery("")}
@@ -352,12 +371,15 @@ function PostListingContent({
                         uploaded ratio (portrait, square, landscape) crops to
                         the same frame via object-cover instead of stretching
                         the card. */}
-                    <div className="md:col-span-7 relative aspect-[16/10] bg-gray-50 overflow-hidden">
+                    <div className="md:col-span-7 relative aspect-[16/1 0] bg-gray-50 overflow-hidden">
                       {featuredPost.featured_image ? (
-                        <img
+                        <Image
                           src={featuredPost.featured_image}
                           alt={featuredPost.title}
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
+                          fill
+                          priority
+                          sizes="(min-width: 768px) 58vw, 100vw"
+                          className="object-cover group-hover:scale-[1.03] transition-transform duration-500 ease-out"
                         />
                       ) : (
                         <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 text-gray-300">
@@ -370,7 +392,9 @@ function PostListingContent({
                     <div className="md:col-span-5 p-7 sm:p-9 md:p-10 flex flex-col justify-between">
                       <div>
                         {featuredPost.published_at && (
-                          <div className={`flex items-center gap-1.5 text-gray-500 mb-3.5 ${typeMeta}`}>
+                          <div
+                            className={`flex items-center gap-1.5 text-gray-500 mb-3.5 ${typeMeta}`}
+                          >
                             <Calendar className="w-3.5 h-3.5 text-gray-400" />
                             <time dateTime={featuredPost.published_at}>
                               {formatDate(featuredPost.published_at)}
@@ -378,7 +402,9 @@ function PostListingContent({
                           </div>
                         )}
 
-                        <h2 className={`${typeH2} text-gray-900 group-hover:text-teal-700 transition-colors duration-200 line-clamp-3`}>
+                        <h2
+                          className={`${typeH2} text-gray-900 group-hover:text-teal-700 transition-colors duration-200 line-clamp-3`}
+                        >
                           {featuredPost.title}
                         </h2>
 
@@ -386,7 +412,9 @@ function PostListingContent({
                         {(() => {
                           const snippet = getPostSnippet(featuredPost, 15);
                           return snippet ? (
-                            <p className={`mt-4 text-gray-600 line-clamp-3 ${typeSmall}`}>
+                            <p
+                              className={`mt-4 text-gray-600 line-clamp-3 ${typeSmall}`}
+                            >
                               {snippet}
                             </p>
                           ) : null;
@@ -416,10 +444,12 @@ function PostListingContent({
                       {/* Card Image */}
                       <div className="relative aspect-[16/10] bg-gray-50 overflow-hidden block">
                         {post.featured_image ? (
-                          <img
+                          <Image
                             src={post.featured_image}
                             alt={post.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                            fill
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                            className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                           />
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center bg-gray-50 text-gray-300">
@@ -432,7 +462,9 @@ function PostListingContent({
                       <div className="p-6 flex flex-col flex-grow justify-between">
                         <div>
                           {post.published_at && (
-                            <div className={`flex items-center gap-1.5 text-gray-500 mb-2.5 ${typeMeta}`}>
+                            <div
+                              className={`flex items-center gap-1.5 text-gray-500 mb-2.5 ${typeMeta}`}
+                            >
                               <Calendar className="w-3.5 h-3.5 text-gray-400" />
                               <time dateTime={post.published_at}>
                                 {formatDate(post.published_at)}
@@ -440,7 +472,9 @@ function PostListingContent({
                             </div>
                           )}
 
-                          <h3 className={`${typeH3} text-gray-900 group-hover:text-teal-700 transition-colors duration-200 line-clamp-2`}>
+                          <h3
+                            className={`${typeH3} text-gray-900 group-hover:text-teal-700 transition-colors duration-200 line-clamp-2`}
+                          >
                             {post.title}
                           </h3>
 
@@ -448,7 +482,9 @@ function PostListingContent({
                           {(() => {
                             const snippet = getPostSnippet(post, 14);
                             return snippet ? (
-                              <p className={`mt-2.5 text-gray-600 line-clamp-2 ${typeSmall}`}>
+                              <p
+                                className={`mt-2.5 text-gray-600 line-clamp-2 ${typeSmall}`}
+                              >
                                 {snippet}
                               </p>
                             ) : null;

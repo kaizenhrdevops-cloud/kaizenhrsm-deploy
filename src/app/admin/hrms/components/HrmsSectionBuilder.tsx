@@ -284,7 +284,6 @@ function SortableSectionCard({
   const TypeIcon = meta.icon;
   const patch = (p: Partial<HrmsStructuredSection>) => onChange({ ...section, ...p });
   const patchConfig = (c: Partial<HrmsSectionConfig>) => onChange({ ...section, config: { ...section.config, ...c } });
-  const [pillDraft, setPillDraft] = useState("");
 
   const headerTitle =
     section.title.trim() ||
@@ -461,11 +460,11 @@ function SortableSectionCard({
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Banner Tag</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Banner Header</span>
                   <input type="text" value={section.config.eyebrow || section.title} onChange={(e) => onChange({ ...section, title: e.target.value, config: { ...section.config, eyebrow: e.target.value } })} placeholder="Built for Enterprise Confidence" className={INPUT_CLS} />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Optional Bold Headline</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Optional Subheading</span>
                   <input type="text" value={section.subtitle} onChange={(e) => patch({ subtitle: e.target.value })} placeholder="Optional" className={INPUT_CLS} />
                 </label>
               </div>
@@ -474,35 +473,6 @@ function SortableSectionCard({
                 <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Closing Statement</span>
                 <textarea rows={3} value={section.description} onChange={(e) => patch({ description: e.target.value })} className={INPUT_CLS} />
               </label>
-
-              <div className="space-y-2">
-                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 block">Highlight Trust Pills</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(section.config.pills || []).map((pill, pIdx) => (
-                    <span key={pIdx} className="inline-flex items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200">
-                      <span>{pill}</span>
-                      <button type="button" onClick={() => patchConfig({ pills: (section.config.pills || []).filter((_, i) => i !== pIdx) })} className="text-slate-400 hover:text-red-500 cursor-pointer"><X size={12} /></button>
-                    </span>
-                  ))}
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={pillDraft}
-                    onChange={(e) => setPillDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && pillDraft.trim()) {
-                        e.preventDefault();
-                        patchConfig({ pills: [...(section.config.pills || []), pillDraft.trim()] });
-                        setPillDraft("");
-                      }
-                    }}
-                    placeholder="Add pill e.g. Single Source of Truth"
-                    className={INPUT_CLS}
-                  />
-                  <button type="button" onClick={() => { if (!pillDraft.trim()) return; patchConfig({ pills: [...(section.config.pills || []), pillDraft.trim()] }); setPillDraft(""); }} className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold cursor-pointer">Add</button>
-                </div>
-              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-700/80">
                 <label className="block space-y-1">
@@ -518,7 +488,7 @@ function SortableSectionCard({
                   <input type="text" value={section.config.bannerBg || ""} onChange={(e) => patchConfig({ bannerBg: e.target.value })} placeholder="Default (#0F2544)" className={INPUT_CLS} />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Eyebrow Color Override</span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-300">Header Color Override</span>
                   <input type="text" value={section.config.bannerEyebrowColor || ""} onChange={(e) => patchConfig({ bannerEyebrowColor: e.target.value })} placeholder="Default (#FCD34D)" className={INPUT_CLS} />
                 </label>
               </div>
