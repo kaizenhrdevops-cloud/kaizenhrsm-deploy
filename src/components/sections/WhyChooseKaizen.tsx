@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from "react";
 import Container from "../layout/Container";
 import { typeBody, typeDisplay, typeH3 } from "../ui/typography";
-import { Smartphone, Building2, Globe } from "lucide-react";
+import { LayoutGrid, Building2, Globe } from "lucide-react";
 
 const features = [
   {
@@ -16,14 +16,14 @@ const features = [
     icon: Globe,
     title: "Tier 1 Enterprise App",
     description:
-      "Total HR Solutions for your Global Workforce management needs across different regions",
+      "Scalable, robust architecture designed for seamless deployment across medium-to-large organizations.",
     gradient: "from-emerald-600 to-teal-700",
   },
   {
-    icon: Smartphone,
-    title: "Mobile-First",
+    icon: LayoutGrid,
+    title: "Full Spectrum HRSM",
     description:
-      "Access your HR services anytime, anywhere with our intuitive mobile application",
+      "A complete suite with over 20 modules covering HR administration, benefits, and strategic workforce management.",
     gradient: "from-violet-600 to-purple-700",
   },
 ];
