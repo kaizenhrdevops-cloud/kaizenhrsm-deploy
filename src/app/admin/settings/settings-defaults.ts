@@ -113,6 +113,7 @@ export const FACTORY_DEFAULTS: SystemSettings = {
   link_app_store: "",
   link_google_play: "",
   footer_copyright_text: "© KaiZenHR Sdn Bhd 2025. All Rights Reserved.",
+  footer_newsletter_hidden: "false",
 
   // Email & Newsletter
   admin_notification_email: "kaizenhr.devops@gmail.com",
@@ -139,6 +140,7 @@ export const FACTORY_DEFAULTS: SystemSettings = {
  */
 export const INITIAL_STATE_FALLBACKS: SystemSettings = {
   home_hero_video_hidden: "false",
+  footer_newsletter_hidden: "false",
   social_links: "[]",
   newsletter_frequency: "weekly",
   newsletter_send_day: "1",
@@ -169,6 +171,7 @@ export const CATEGORY_KEYS: Record<CategoryId, string[]> = {
     "blog_default_author_name",
   ],
   footer_social: [
+    "footer_newsletter_hidden",
     "social_links",
     "link_app_store",
     "link_google_play",
@@ -315,6 +318,21 @@ export const SETTINGS_SEARCH_INDEX: SettingSearchItem[] = [
     label: "Footer Copyright Text",
     whereUsed: "Footer Bottom Bar",
     keywords: ["copyright", "legal", "year", "footer"],
+  },
+  {
+    key: "footer_newsletter_hidden",
+    categoryId: "footer_social",
+    label: "Hide Newsletter Subscribe Field",
+    whereUsed: "Footer Newsletter Section",
+    keywords: [
+      "hide",
+      "newsletter",
+      "subscribe",
+      "email",
+      "footer",
+      "visibility",
+      "toggle",
+    ],
   },
   {
     key: "admin_notification_email",

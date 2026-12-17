@@ -35,6 +35,7 @@ export type PublicSettings = {
 
   // Footer
   footer_copyright_text?: string;
+  footer_newsletter_hidden?: string; // "true" | "false"
 
   // --- NEW: Feature Toggles ---
   enable_maintenance_mode?: string; // "true" | "false"
@@ -65,6 +66,7 @@ const SETTING_KEYS = [
   "marketing_trial_image",
   "integration_google_maps_embed",
   "footer_copyright_text",
+  "footer_newsletter_hidden",
   // New Keys
   "enable_maintenance_mode",
   "enable_public_registration",

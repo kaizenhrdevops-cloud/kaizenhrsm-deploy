@@ -178,6 +178,7 @@ export default function SettingsClient({
   const hasGooglePlay = isConfiguredUrl(settings.link_google_play);
 
   const isHeroVideoHidden = settings.home_hero_video_hidden === "true";
+  const isFooterNewsletterHidden = settings.footer_newsletter_hidden === "true";
 
   // Derived email quota breakdown
   const dailyLimitNum = Math.max(
@@ -727,6 +728,17 @@ export default function SettingsClient({
                     <span
                       className={cn(
                         "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium border",
+                        !isFooterNewsletterHidden
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800"
+                          : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                      )}
+                    >
+                      Newsletter:{" "}
+                      {isFooterNewsletterHidden ? "Hidden" : "Shown"}
+                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium border",
                         validSocialCount > 0
                           ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800"
                           : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
@@ -766,6 +778,44 @@ export default function SettingsClient({
                   <ArrowUpRight size={13} />
                 </Link>
               </div>
+
+              <SettingsCard
+                title="Footer Newsletter Subscribe"
+                description="Controls whether the newsletter email signup form is displayed in the bottom section of the Footer."
+                whereUsed={`Footer "Subscribe to Kaizen's Newsletter"`}
+                headerAction={
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border",
+                      isFooterNewsletterHidden
+                        ? "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60"
+                        : "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60"
+                    )}
+                  >
+                    {isFooterNewsletterHidden ? (
+                      <EyeOff size={11} />
+                    ) : (
+                      <Eye size={11} />
+                    )}
+                    <span>
+                      {isFooterNewsletterHidden
+                        ? "Hidden in footer"
+                        : "Shown in footer"}
+                    </span>
+                  </span>
+                }
+              >
+                <Toggle
+                  id="setting-footer_newsletter_hidden"
+                  label="Hide Newsletter Subscribe Field"
+                  description="Hide the 'Subscribe to Kaizen's Newsletter' heading and email input from the public Footer. Remaining footer columns will automatically adjust."
+                  checked={isFooterNewsletterHidden}
+                  onChange={(checked) =>
+                    handleChange("footer_newsletter_hidden", String(checked))
+                  }
+                  highlighted={highlightedKey === "footer_newsletter_hidden"}
+                />
+              </SettingsCard>
 
               <SettingsCard
                 title="Social Media Links"

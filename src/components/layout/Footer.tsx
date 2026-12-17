@@ -71,6 +71,10 @@ function parseSocialLinks(raw: string | undefined): ValidSocialLink[] {
   }
 }
 
+function isSettingTrue(value: unknown): boolean {
+  return value === "true" || value === true || value === '"true"';
+}
+
 // Client component reading settings & nav visibility from (public)/layout's
 // providers — no own fetches, so no client-side waterfall.
 const Footer = () => {
@@ -79,16 +83,17 @@ const Footer = () => {
     ...useSettings(),
   };
 
-  // Validated social & mobile app links — sections disappear completely when empty
+  // Validated visibility for bottom sections — sections disappear completely when empty/hidden
   const socialLinks = parseSocialLinks(settings.social_links);
   const appStoreUrl = normalizeExternalUrl(settings.link_app_store);
   const googlePlayUrl = normalizeExternalUrl(settings.link_google_play);
 
+  const showNewsletter = !isSettingTrue(settings.footer_newsletter_hidden);
   const showSocials = socialLinks.length > 0;
   const showMobileApps = Boolean(appStoreUrl || googlePlayUrl);
   const hasBothAppButtons = Boolean(appStoreUrl && googlePlayUrl);
   const bottomColumnCount =
-    1 + (showSocials ? 1 : 0) + (showMobileApps ? 1 : 0);
+    (showNewsletter ? 1 : 0) + (showSocials ? 1 : 0) + (showMobileApps ? 1 : 0);
 
   // Active top-level nav items — hides/removes Footer sections when hidden or deleted
   const navItems = useNavItems();
@@ -236,134 +241,158 @@ const Footer = () => {
           )}
         </div>
 
-        {/* BORDER */}
-        <div className="border-t border-white/20"></div>
-
         {/* BOTTOM SECTION: ACTIONS */}
-        <div className={bottomGridClass}>
-          {/* Newsletter */}
-          <div
-            className={
-              bottomColumnCount === 1
-                ? "w-full max-w-md text-center"
-                : bottomColumnCount === 2
-                  ? "w-full max-w-md"
-                  : "w-full"
-            }
-          >
-            <h3 className="text-base font-semibold mb-4">
-              Subscribe to Kaizen&apos;s Newsletter
-            </h3>
-            <NewsletterForm />
-          </div>
+        {bottomColumnCount > 0 && (
+          <>
+            <div className="border-t border-white/20"></div>
 
-          {/* Social Media — hidden completely when no valid links are configured */}
-          {showSocials && (
-            <div
-              className={
-                bottomColumnCount === 2
-                  ? "flex flex-col items-start md:items-end text-left md:text-right"
-                  : "flex flex-col items-start md:items-center text-left md:text-center"
-              }
-            >
-              <h3 className="text-base font-semibold mb-4">Follow us</h3>
-              <div
-                className={`flex gap-3 flex-wrap ${
-                  bottomColumnCount === 2
-                    ? "justify-start md:justify-end"
-                    : "justify-start md:justify-center"
-                }`}
-              >
-                {socialLinks.map((link, index) => {
-                  const Icon = getSocialIcon(link.platform);
-                  return (
-                    <a
-                      key={`${link.platform}-${index}`}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={link.platform}
-                      className="bg-white hover:bg-yellow-400 text-[#32353a] p-3 rounded-full transition-colors"
-                      title={link.platform}
-                    >
-                      <Icon size={20} />
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+            <div className={bottomGridClass}>
+              {/* Newsletter — hidden when footer_newsletter_hidden is enabled */}
+              {showNewsletter && (
+                <div
+                  className={
+                    bottomColumnCount === 1
+                      ? "w-full max-w-md text-center"
+                      : bottomColumnCount === 2
+                        ? "w-full max-w-md"
+                        : "w-full"
+                  }
+                >
+                  <h3 className="text-base font-semibold mb-4">
+                    Subscribe to Kaizen&apos;s Newsletter
+                  </h3>
+                  <NewsletterForm />
+                </div>
+              )}
 
-          {/* Mobile App Downloads — hidden completely when neither store URL is configured */}
-          {showMobileApps && (
-            <div
-              className={
-                bottomColumnCount === 2 ? "w-full max-w-md md:ml-auto" : "w-full"
-              }
-            >
-              <h3 className="text-base font-semibold mb-4">
-                Download the Mobile App
-              </h3>
-              <div
-                className={
-                  hasBothAppButtons
-                    ? "grid grid-cols-2 gap-3 sm:gap-4"
-                    : "flex flex-wrap gap-3"
-                }
-              >
-                {appStoreUrl && (
-                  <a
-                    href={appStoreUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`bg-black hover:bg-gray-800 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg flex items-center space-x-2.5 transition-colors min-w-0 ${
-                      hasBothAppButtons ? "" : "min-w-[180px]"
+              {/* Social Media — hidden completely when no valid links are configured */}
+              {showSocials && (
+                <div
+                  className={
+                    bottomColumnCount === 1
+                      ? "flex flex-col items-center text-center"
+                      : bottomColumnCount === 2 && !showMobileApps
+                        ? "flex flex-col items-start md:items-end text-left md:text-right"
+                        : bottomColumnCount === 2
+                          ? "flex flex-col items-start text-left"
+                          : "flex flex-col items-start md:items-center text-left md:text-center"
+                  }
+                >
+                  <h3 className="text-base font-semibold mb-4">Follow us</h3>
+                  <div
+                    className={`flex gap-3 flex-wrap ${
+                      bottomColumnCount === 1
+                        ? "justify-center"
+                        : bottomColumnCount === 2 && !showMobileApps
+                          ? "justify-start md:justify-end"
+                          : bottomColumnCount === 2
+                            ? "justify-start"
+                            : "justify-start md:justify-center"
                     }`}
                   >
-                    <FaApple size={24} className="shrink-0 text-white" />
-                    <div className="text-left min-w-0">
-                      <div
-                        className={`${typeMeta} text-gray-300 truncate leading-tight`}
-                      >
-                        Download on the
-                      </div>
-                      <div className="font-semibold text-sm text-white whitespace-nowrap truncate leading-tight">
-                        App Store
-                      </div>
-                    </div>
-                  </a>
-                )}
+                    {socialLinks.map((link, index) => {
+                      const Icon = getSocialIcon(link.platform);
+                      return (
+                        <a
+                          key={`${link.platform}-${index}`}
+                          href={link.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={link.platform}
+                          className="bg-white hover:bg-yellow-400 text-[#32353a] p-3 rounded-full transition-colors"
+                          title={link.platform}
+                        >
+                          <Icon size={20} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
-                {googlePlayUrl && (
-                  <a
-                    href={googlePlayUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`bg-black hover:bg-gray-800 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg flex items-center space-x-2.5 transition-colors min-w-0 ${
-                      hasBothAppButtons ? "" : "min-w-[180px]"
-                    }`}
+              {/* Mobile App Downloads — hidden completely when neither store URL is configured */}
+              {showMobileApps && (
+                <div
+                  className={
+                    bottomColumnCount === 1
+                      ? "w-full max-w-md text-center"
+                      : bottomColumnCount === 2
+                        ? "w-full max-w-md md:ml-auto"
+                        : "w-full"
+                  }
+                >
+                  <h3 className="text-base font-semibold mb-4">
+                    Download the Mobile App
+                  </h3>
+                  <div
+                    className={
+                      hasBothAppButtons
+                        ? "grid grid-cols-2 gap-3 sm:gap-4"
+                        : `flex flex-wrap gap-3 ${bottomColumnCount === 1 ? "justify-center" : ""}`
+                    }
                   >
-                    <FaGooglePlay size={20} className="shrink-0 text-white" />
-                    <div className="text-left min-w-0">
-                      <div
-                        className={`${typeMeta} text-gray-300 truncate leading-tight`}
+                    {appStoreUrl && (
+                      <a
+                        href={appStoreUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`bg-black hover:bg-gray-800 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg flex items-center space-x-2.5 transition-colors min-w-0 ${
+                          hasBothAppButtons ? "" : "min-w-[180px]"
+                        }`}
                       >
-                        GET IT ON
-                      </div>
-                      <div className="font-semibold text-sm text-white whitespace-nowrap truncate leading-tight">
-                        Google Play
-                      </div>
-                    </div>
-                  </a>
-                )}
-              </div>
+                        <FaApple size={24} className="shrink-0 text-white" />
+                        <div className="text-left min-w-0">
+                          <div
+                            className={`${typeMeta} text-gray-300 truncate leading-tight`}
+                          >
+                            Download on the
+                          </div>
+                          <div className="font-semibold text-sm text-white whitespace-nowrap truncate leading-tight">
+                            App Store
+                          </div>
+                        </div>
+                      </a>
+                    )}
+
+                    {googlePlayUrl && (
+                      <a
+                        href={googlePlayUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`bg-black hover:bg-gray-800 px-3.5 py-2 sm:px-4 sm:py-2 rounded-lg flex items-center space-x-2.5 transition-colors min-w-0 ${
+                          hasBothAppButtons ? "" : "min-w-[180px]"
+                        }`}
+                      >
+                        <FaGooglePlay
+                          size={20}
+                          className="shrink-0 text-white"
+                        />
+                        <div className="text-left min-w-0">
+                          <div
+                            className={`${typeMeta} text-gray-300 truncate leading-tight`}
+                          >
+                            GET IT ON
+                          </div>
+                          <div className="font-semibold text-sm text-white whitespace-nowrap truncate leading-tight">
+                            Google Play
+                          </div>
+                        </div>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
 
         {/* Copyright Section */}
         <div
-          className={`mt-12 pt-8 border-t border-white/15 text-center text-teal-100/70 ${typeMeta}`}
+          className={`${
+            bottomColumnCount === 0
+              ? "pt-8 border-t border-white/20"
+              : "mt-12 pt-8 border-t border-white/15"
+          } text-center text-teal-100/70 ${typeMeta}`}
         >
           <p>
             {settings.footer_copyright_text ||
