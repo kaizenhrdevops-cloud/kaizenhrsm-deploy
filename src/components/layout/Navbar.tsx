@@ -130,10 +130,10 @@ const Navbar = () => {
             <Image
               src="/KaizenHR Logo.png"
               alt="Kaizen"
-              width={2688}
-              height={1512}
+              width={2616}
+              height={700}
               priority
-              className="h-16 xl:h-[76px] w-auto group-hover:opacity-80 transition-opacity duration-300"
+              className="h-10 w-auto sm:h-11 xl:h-12 group-hover:opacity-80 transition-opacity duration-300"
             />
           </Link>
 

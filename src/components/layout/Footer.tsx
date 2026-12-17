@@ -161,9 +161,9 @@ const Footer = () => {
             <Image
               src="/KaizenHR Logo.png"
               alt="Kaizen"
-              width={2688}
-              height={1512}
-              className="h-14 w-auto"
+              width={2616}
+              height={700}
+              className="h-auto w-40 max-w-full"
             />
             <p className={`${typeSmall} text-teal-100/85 max-w-xs`}>
               {settings.company_slogan}
