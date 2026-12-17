@@ -116,9 +116,10 @@ const Hero = async () => {
             >
               <Link
                 href="/company/contact-us"
-                className="bg-yellow-400 hover:bg-yellow-300 text-slate-950 px-8 py-4 rounded-full font-semibold transition-all duration-200 transform hover:scale-[1.03] shadow-lg shadow-black/15 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300/60"
+                className="bg-yellow-400 hover:bg-yellow-300 text-slate-950 px-7 py-2.5 rounded-full text-sm sm:text-base font-semibold text-center text-balance transition-all duration-200 transform hover:scale-[1.02] shadow-lg shadow-black/15 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-300/60"
               >
-                Start Free Trial
+                Get in Touch for a Free, No-Obligation Payroll Trial Run with
+                Your Data
               </Link>
             </div>
           </div>
