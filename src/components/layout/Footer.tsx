@@ -158,16 +158,13 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-x-8 gap-y-10 mb-12">
           {/* Column 1: Company Info */}
           <div className={`${brandColClass} space-y-3`}>
-            {/* White badge: the logo's dark teal would be unreadable on the teal footer */}
-            <div className="inline-flex w-fit rounded-lg bg-white px-3 py-1 shadow-sm">
-              <Image
-                src="/KaizenHR Logo.png"
-                alt="Kaizen"
-                width={2688}
-                height={1512}
-                className="h-14 w-auto"
-              />
-            </div>
+            <Image
+              src="/KaizenHR Logo.png"
+              alt="Kaizen"
+              width={2688}
+              height={1512}
+              className="h-14 w-auto"
+            />
             <p className={`${typeSmall} text-teal-100/85 max-w-xs`}>
               {settings.company_slogan}
             </p>
