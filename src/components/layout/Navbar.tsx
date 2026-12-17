@@ -133,7 +133,7 @@ const Navbar = () => {
               width={2616}
               height={700}
               priority
-              className="h-10 w-auto sm:h-11 xl:h-12 group-hover:opacity-80 transition-opacity duration-300"
+              className="h-8 w-auto sm:h-9 xl:h-10 group-hover:opacity-80 transition-opacity duration-300"
             />
           </Link>
 

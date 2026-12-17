@@ -163,7 +163,7 @@ const Footer = () => {
               alt="Kaizen"
               width={2616}
               height={700}
-              className="h-auto w-40 max-w-full"
+              className="h-auto w-32 max-w-full"
             />
             <p className={`${typeSmall} text-teal-100/85 max-w-xs`}>
               {settings.company_slogan}
