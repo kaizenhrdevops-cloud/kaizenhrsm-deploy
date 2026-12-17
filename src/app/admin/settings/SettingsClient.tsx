@@ -8,6 +8,8 @@ import {
   AlertTriangle,
   ArrowUpRight,
   ChevronRight,
+  Eye,
+  EyeOff,
   Info,
   PanelTop,
   Plus,
@@ -174,6 +176,8 @@ export default function SettingsClient({
 
   const hasAppStore = isConfiguredUrl(settings.link_app_store);
   const hasGooglePlay = isConfiguredUrl(settings.link_google_play);
+
+  const isHeroVideoHidden = settings.home_hero_video_hidden === "true";
 
   // Derived email quota breakdown
   const dailyLimitNum = Math.max(
@@ -578,18 +582,57 @@ export default function SettingsClient({
                 title="Homepage Hero Video"
                 description="Featured product walkthrough video displayed at the top of the homepage."
                 whereUsed="Homepage Hero"
+                headerAction={
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border",
+                      isHeroVideoHidden
+                        ? "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60"
+                        : "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/60"
+                    )}
+                  >
+                    {isHeroVideoHidden ? <EyeOff size={11} /> : <Eye size={11} />}
+                    <span>
+                      {isHeroVideoHidden
+                        ? "Hidden on homepage"
+                        : "Shown on homepage"}
+                    </span>
+                  </span>
+                }
               >
-                <Field
-                  id="setting-home_hero_video_id"
-                  label="YouTube Embed URL"
-                  type="url"
-                  value={settings.home_hero_video_id || ""}
-                  onChange={(v) => handleChange("home_hero_video_id", v)}
-                  placeholder="https://www.youtube.com/embed/VIDEO_ID"
-                  hint="Use the YouTube embed format (https://www.youtube.com/embed/...), not the standard watch?v= link."
-                  clearable
-                  highlighted={highlightedKey === "home_hero_video_id"}
+                <Toggle
+                  id="setting-home_hero_video_hidden"
+                  label="Hide Hero Video"
+                  description="Hide the walkthrough video on the homepage hero and showcase the title, subtitle, and CTA in a centered standalone layout. Your saved YouTube URL below stays preserved."
+                  checked={isHeroVideoHidden}
+                  onChange={(checked) =>
+                    handleChange("home_hero_video_hidden", String(checked))
+                  }
+                  highlighted={highlightedKey === "home_hero_video_hidden"}
                 />
+
+                <div
+                  className={cn(
+                    "transition-opacity",
+                    isHeroVideoHidden && "opacity-70"
+                  )}
+                >
+                  <Field
+                    id="setting-home_hero_video_id"
+                    label="YouTube Embed URL"
+                    type="url"
+                    value={settings.home_hero_video_id || ""}
+                    onChange={(v) => handleChange("home_hero_video_id", v)}
+                    placeholder="https://www.youtube.com/embed/VIDEO_ID"
+                    hint={
+                      isHeroVideoHidden
+                        ? 'Currently hidden from the homepage hero. Turn off "Hide Hero Video" above anytime to display this video again.'
+                        : "Use the YouTube embed format (https://www.youtube.com/embed/...), not the standard watch?v= link."
+                    }
+                    clearable
+                    highlighted={highlightedKey === "home_hero_video_id"}
+                  />
+                </div>
               </SettingsCard>
 
               <SettingsCard

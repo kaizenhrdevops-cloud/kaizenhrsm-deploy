@@ -99,6 +99,7 @@ export const FACTORY_DEFAULTS: SystemSettings = {
 
   // Homepage & Content
   home_hero_video_id: "https://www.youtube.com/embed/p4-USNtPYrY",
+  home_hero_video_hidden: "false",
   marketing_trial_image: "/images/hrsm-modules/personnel_hub.png",
   marketing_award_image_1: "/apicta.png",
   marketing_award_image_2: "/Module_Brochure_Kaizen_Draft.png",
@@ -137,6 +138,7 @@ export const FACTORY_DEFAULTS: SystemSettings = {
  * overwriting intentionally blank optional URLs.
  */
 export const INITIAL_STATE_FALLBACKS: SystemSettings = {
+  home_hero_video_hidden: "false",
   social_links: "[]",
   newsletter_frequency: "weekly",
   newsletter_send_day: "1",
@@ -160,6 +162,7 @@ export const CATEGORY_KEYS: Record<CategoryId, string[]> = {
   ],
   homepage_content: [
     "home_hero_video_id",
+    "home_hero_video_hidden",
     "marketing_trial_image",
     "marketing_award_image_1",
     "marketing_award_image_2",
@@ -240,6 +243,22 @@ export const SETTINGS_SEARCH_INDEX: SettingSearchItem[] = [
     label: "Homepage Hero Video",
     whereUsed: "Homepage Hero Section",
     keywords: ["youtube", "video", "embed", "hero", "home"],
+  },
+  {
+    key: "home_hero_video_hidden",
+    categoryId: "homepage_content",
+    label: "Hide Hero Video",
+    whereUsed: "Homepage Hero Section",
+    keywords: [
+      "hide",
+      "show",
+      "toggle",
+      "visibility",
+      "video",
+      "youtube",
+      "hero",
+      "home",
+    ],
   },
   {
     key: "marketing_trial_image",

@@ -1,16 +1,25 @@
 // src/app/admin/settings/SettingsField.tsx
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Globe, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const INPUT_CLASS =
   "w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 transition-colors dark:bg-slate-900 dark:border-slate-600 dark:text-white dark:placeholder:text-slate-500";
 
-function Label({ children }: { children: ReactNode }) {
+function Label({
+  htmlFor,
+  children,
+}: {
+  htmlFor?: string;
+  children: ReactNode;
+}) {
   return (
-    <label className="text-sm font-medium text-slate-800 dark:text-slate-200">
+    <label
+      htmlFor={htmlFor}
+      className="text-sm font-medium text-slate-800 dark:text-slate-200"
+    >
       {children}
     </label>
   );
@@ -122,6 +131,10 @@ export function Field({
   clearable?: boolean;
   highlighted?: boolean;
 }) {
+  const reactId = useId();
+  const controlId = `${id || reactId}-control`;
+  const hintId = `${id || reactId}-hint`;
+
   return (
     <div
       id={id}
@@ -132,14 +145,16 @@ export function Field({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <Label>{label}</Label>
+        <Label htmlFor={controlId}>{label}</Label>
         {headerAction}
       </div>
 
       {select && options ? (
         <select
+          id={controlId}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          aria-describedby={hint ? hintId : undefined}
           className={INPUT_CLASS}
         >
           {options.map((o) => (
@@ -150,19 +165,23 @@ export function Field({
         </select>
       ) : textarea ? (
         <textarea
+          id={controlId}
           rows={rows}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          aria-describedby={hint ? hintId : undefined}
           className={cn(INPUT_CLASS, mono && "font-mono text-xs")}
         />
       ) : (
         <div className="relative">
           <input
+            id={controlId}
             type={type}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
+            aria-describedby={hint ? hintId : undefined}
             className={cn(
               INPUT_CLASS,
               mono && "font-mono text-xs",
@@ -184,7 +203,10 @@ export function Field({
       )}
 
       {hint && (
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        <p
+          id={hintId}
+          className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"
+        >
           {hint}
         </p>
       )}
@@ -212,6 +234,10 @@ export function Toggle({
   danger?: boolean;
   highlighted?: boolean;
 }) {
+  const reactId = useId();
+  const controlId = `${id || reactId}-switch`;
+  const descId = `${id || reactId}-desc`;
+
   return (
     <div
       id={id}
@@ -225,33 +251,45 @@ export function Toggle({
     >
       <div className="space-y-0.5">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-slate-900 dark:text-white">
+          <label
+            htmlFor={controlId}
+            className="text-sm font-semibold text-slate-900 dark:text-white cursor-pointer"
+          >
             {label}
-          </span>
+          </label>
           {danger && checked && (
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white">
               Active
             </span>
           )}
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        <p
+          id={descId}
+          className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"
+        >
           {description}
         </p>
       </div>
 
-      <label className="relative inline-flex items-center cursor-pointer shrink-0">
+      <label
+        htmlFor={controlId}
+        className="inline-flex items-center cursor-pointer shrink-0 p-1.5 -m-1.5"
+      >
         <input
+          id={controlId}
           type="checkbox"
+          role="switch"
+          aria-describedby={descId}
           className="sr-only peer"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />
         <div
           className={cn(
-            "w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus:outline-none peer-focus:ring-4 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all",
+            "relative w-11 h-6 bg-slate-300 dark:bg-slate-700 peer-focus-visible:outline-none peer-focus-visible:ring-4 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all",
             danger
-              ? "peer-focus:ring-red-300 dark:peer-focus:ring-red-800 peer-checked:bg-red-600"
-              : "peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 peer-checked:bg-blue-600"
+              ? "peer-focus-visible:ring-red-300 dark:peer-focus-visible:ring-red-800 peer-checked:bg-red-600"
+              : "peer-focus-visible:ring-blue-300 dark:peer-focus-visible:ring-blue-800 peer-checked:bg-blue-600"
           )}
         />
       </label>

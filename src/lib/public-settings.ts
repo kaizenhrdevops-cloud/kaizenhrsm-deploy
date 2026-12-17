@@ -23,6 +23,7 @@ export type PublicSettings = {
 
   // Hero
   home_hero_video_id?: string;
+  home_hero_video_hidden?: string; // "true" | "false"
 
   // Marketing
   marketing_award_image_1?: string;
@@ -58,6 +59,7 @@ const SETTING_KEYS = [
   "link_app_store",
   "link_google_play",
   "home_hero_video_id",
+  "home_hero_video_hidden",
   "marketing_award_image_1",
   "marketing_award_image_2",
   "marketing_trial_image",
