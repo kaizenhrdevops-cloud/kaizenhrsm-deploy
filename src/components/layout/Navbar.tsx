@@ -4,6 +4,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useNavItems } from "./NavProvider";
 import { NavLink, DropdownTrigger } from "./navbar/NavItems";
@@ -121,10 +122,19 @@ const Navbar = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
-          <Link href="/" className="flex items-center group z-50 relative shrink-0">
-            <div className="text-3xl font-bold text-[#008080] tracking-tight group-hover:opacity-80 transition-opacity duration-300">
-              kaizen
-            </div>
+          <Link
+            href="/"
+            aria-label="Kaizen — home"
+            className="flex items-center group z-50 relative shrink-0"
+          >
+            <Image
+              src="/KaizenHR Logo.png"
+              alt="Kaizen"
+              width={2688}
+              height={1512}
+              priority
+              className="h-16 xl:h-[76px] w-auto group-hover:opacity-80 transition-opacity duration-300"
+            />
           </Link>
 
           {/* Desktop Navigation — visible on lg (1024px+) screens, responsive spacing prevents clipping */}
