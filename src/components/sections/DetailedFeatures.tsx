@@ -11,7 +11,7 @@ const DetailedFeatures = () => {
   const modules = useHrmsSubmenus();
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-3.5">
       {modules.map((module, index) => {
         const IconComponent = module.icon || LayoutGrid;
         return (
@@ -19,12 +19,12 @@ const DetailedFeatures = () => {
             href={module.path}
             key={module.path || index}
             aria-label={`Explore ${module.name}`}
-            className="group flex items-center gap-3 px-4 py-3.5 rounded-lg bg-white/[0.07] backdrop-blur-[2px] border border-white/[0.09] hover:bg-white/[0.14] hover:border-white/[0.2] transition-all duration-200"
+            className="group flex items-center gap-3 px-4 py-3.5 rounded-lg bg-gradient-to-br from-[#007b7b] to-[#006969] border border-[#005c5c]/40 shadow-md shadow-teal-950/15 hover:from-[#006f6f] hover:to-[#005b5b] hover:shadow-lg hover:shadow-teal-950/20 hover:-translate-y-0.5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-yellow-400 focus-visible:ring-offset-2"
           >
-            <div className="w-9 h-9 rounded-md bg-white/[0.12] flex items-center justify-center shrink-0 text-teal-200 group-hover:text-yellow-300 transition-colors duration-200">
-              <IconComponent size={18} strokeWidth={1.7} />
+            <div className="w-9 h-9 rounded-md bg-white/15 group-hover:bg-white/20 flex items-center justify-center shrink-0 text-white/95 group-hover:text-yellow-300 transition-colors duration-200">
+              <IconComponent size={18} strokeWidth={1.7} aria-hidden="true" />
             </div>
-            <span className={`${typeSmall} font-medium text-white/85 group-hover:text-white transition-colors duration-200`}>
+            <span className={`${typeSmall} font-medium text-white transition-colors duration-200`}>
               {module.name}
             </span>
           </Link>
