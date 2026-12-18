@@ -1,6 +1,7 @@
 // src/components/sections/Hero.tsx
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import Container from "../layout/Container";
 import { Star } from "lucide-react";
 import { getPublicSettings } from "@/lib/public-settings";
@@ -22,17 +23,16 @@ const Hero = async () => {
     settings.home_hero_video_id || "https://www.youtube.com/embed/p4-USNtPYrY";
 
   return (
-    <section className="pt-20 bg-gradient-to-br from-[#008080] to-[#006666] text-white overflow-hidden relative">
-      <div
+    <section className="pt-20 bg-[#006666] text-white overflow-hidden relative">
+      <Image
+        src="/KaiZenHR_Bg_HeroPage.png"
+        alt=""
         aria-hidden="true"
-        className="absolute inset-0 bg-black/10 pointer-events-none"
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover object-center pointer-events-none select-none"
       />
-      {isVideoHidden && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(65%_65%_at_50%_15%,rgba(255,255,255,0.11),transparent)] pointer-events-none"
-        />
-      )}
       <Container
         className={
           isVideoHidden
