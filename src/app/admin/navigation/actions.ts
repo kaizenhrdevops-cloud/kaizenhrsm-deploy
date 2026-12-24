@@ -9,6 +9,17 @@ import {
   type ManagedRouteEntry,
 } from "@/lib/nav-routes";
 import { PUBLIC_PAGES_TAG } from "@/lib/cache-tags";
+import { resourcesSubmenus } from "@/data/submenus";
+import {
+  NAV_RESOURCES_SUBMENU_SETTING_KEY,
+  RESOURCE_SUBMENU_KEYS,
+  hasVisibleResourceSubmenu,
+  normalizeResourceSubmenuVisibility,
+} from "@/lib/resource-submenus";
+import type {
+  ResourceSubmenuKey,
+  ResourceSubmenuVisibility,
+} from "@/data/submenus";
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/server";
@@ -126,6 +137,106 @@ async function readAboutSubmenuEntry(
 export async function getAboutSubmenuAdmin(): Promise<ManagedRouteEntry> {
   const adminClient = getServiceClient();
   return readAboutSubmenuEntry(adminClient);
+}
+
+async function readResourceSubmenuVisibility(
+  adminClient: ReturnType<typeof getServiceClient>
+): Promise<ResourceSubmenuVisibility> {
+  try {
+    const { data } = await adminClient
+      .from("system_settings")
+      .select("value")
+      .eq("key", NAV_RESOURCES_SUBMENU_SETTING_KEY)
+      .maybeSingle();
+    return normalizeResourceSubmenuVisibility(data?.value);
+  } catch {
+    return normalizeResourceSubmenuVisibility(null);
+  }
+}
+
+export async function getResourceSubmenuAdmin(): Promise<ResourceSubmenuVisibility> {
+  const adminClient = getServiceClient();
+  return readResourceSubmenuVisibility(adminClient);
+}
+
+export async function toggleResourceSubmenuVisibility(
+  key: ResourceSubmenuKey,
+  isVisible: boolean
+): Promise<{
+  success: boolean;
+  message: string;
+  visibility?: ResourceSubmenuVisibility;
+}> {
+  const { user, error } = await requireSuperAdmin();
+  if (error || !user) return { success: false, message: error || "Unauthorized" };
+
+  if (!RESOURCE_SUBMENU_KEYS.includes(key)) {
+    return { success: false, message: "Unknown Resources menu item." };
+  }
+
+  const item = resourcesSubmenus.find((entry) => entry.key === key);
+  if (!item) {
+    return { success: false, message: "Resources menu item not found." };
+  }
+
+  const adminClient = getServiceClient();
+  const current = await readResourceSubmenuVisibility(adminClient);
+  if (current[key] === isVisible) {
+    return {
+      success: true,
+      message: `"${item.name}" is already ${isVisible ? "visible" : "hidden"}.`,
+      visibility: current,
+    };
+  }
+
+  const next: ResourceSubmenuVisibility = { ...current, [key]: isVisible };
+  const { error: upsertError } = await adminClient
+    .from("system_settings")
+    .upsert(
+      {
+        key: NAV_RESOURCES_SUBMENU_SETTING_KEY,
+        value: next,
+        updated_by: user.id,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    );
+
+  if (upsertError) {
+    return { success: false, message: upsertError.message };
+  }
+
+  const resourcesMenuWasVisible = hasVisibleResourceSubmenu(current);
+  const resourcesMenuIsVisible = hasVisibleResourceSubmenu(next);
+
+  await logNavAudit(
+    user.id,
+    isVisible ? "SHOW_RESOURCE_SUBMENU_ITEM" : "HIDE_RESOURCE_SUBMENU_ITEM",
+    {
+      message: isVisible
+        ? `Shown "${item.name}" in Resources Dropdown.`
+        : `Hidden "${item.name}" from Resources Dropdown.`,
+      key,
+      label: item.name,
+      is_visible: isVisible,
+      visibility: next,
+    }
+  );
+
+  revalidateNavigation();
+
+  let message: string;
+  if (!isVisible) {
+    message = resourcesMenuIsVisible
+      ? `"${item.name}" is now hidden from the Resources dropdown.`
+      : `"${item.name}" is hidden. Both Resources items are hidden, so the Resources menu is removed from the Navbar, Mobile Menu, and Footer.`;
+  } else {
+    message = !resourcesMenuWasVisible
+      ? `"${item.name}" is visible again. The Resources menu is now shown in the Navbar, Mobile Menu, and Footer.`
+      : `"${item.name}" is now shown in the Resources dropdown.`;
+  }
+
+  return { success: true, message, visibility: next };
 }
 
 /**

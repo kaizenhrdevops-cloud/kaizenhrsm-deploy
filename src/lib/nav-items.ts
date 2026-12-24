@@ -17,10 +17,20 @@ import {
   resolveManagedRouteFromLabel,
   type PublicManagedRoutes,
 } from "@/lib/nav-routes";
+import {
+  DEFAULT_RESOURCE_SUBMENU_VISIBILITY,
+  type ResourceSubmenuVisibility,
+} from "@/data/submenus";
+import {
+  NAV_RESOURCES_SUBMENU_SETTING_KEY,
+  hasVisibleResourceSubmenu,
+  normalizeResourceSubmenuVisibility,
+} from "@/lib/resource-submenus";
 
 type NavFetchBundle = {
   items: PublicNavItem[];
   routes: PublicManagedRoutes;
+  resourceVisibility: ResourceSubmenuVisibility;
 };
 
 function parseAboutSettingLabel(rawValue: unknown): string {
@@ -45,7 +55,11 @@ const fetchNavigationBundle = unstable_cache(
   async (): Promise<NavFetchBundle> => {
     const supabase = getServiceClient();
 
-    const [{ data, error }, { data: aboutRow }] = await Promise.all([
+    const [
+      { data, error },
+      { data: aboutRow },
+      { data: resourcesRow },
+    ] = await Promise.all([
       supabase
         .from("navbar_items")
         .select(
@@ -57,11 +71,21 @@ const fetchNavigationBundle = unstable_cache(
         .select("value")
         .eq("key", NAV_SUBMENU_ABOUT_SETTING_KEY)
         .maybeSingle(),
+      supabase
+        .from("system_settings")
+        .select("value")
+        .eq("key", NAV_RESOURCES_SUBMENU_SETTING_KEY)
+        .maybeSingle(),
     ]);
 
     if (error) {
       throw new Error(error.message);
     }
+
+    const resourceVisibility = normalizeResourceSubmenuVisibility(
+      resourcesRow?.value
+    );
+    const showResourcesMenu = hasVisibleResourceSubmenu(resourceVisibility);
 
     const allRows = data ?? [];
     const blogRow = allRows.find((r) => r.key === "blog-articles");
@@ -83,6 +107,7 @@ const fetchNavigationBundle = unstable_cache(
 
     const visibleItems: PublicNavItem[] = allRows
       .filter((row) => row.is_visible && !row.deleted_at)
+      .filter((row) => showResourcesMenu || row.key !== "resources")
       .map((row) => {
         const key = row.key as NavItemKey;
         const resolvedHref =
@@ -109,6 +134,7 @@ const fetchNavigationBundle = unstable_cache(
         developments: devRoute,
         aboutUs: aboutRoute,
       },
+      resourceVisibility,
     };
   },
   ["public-nav-bundle"],
@@ -126,6 +152,7 @@ const getNavigationBundle = cache(async (): Promise<NavFetchBundle> => {
     return {
       items: DEFAULT_NAV_ITEMS,
       routes: DEFAULT_MANAGED_ROUTES,
+      resourceVisibility: DEFAULT_RESOURCE_SUBMENU_VISIBILITY,
     };
   }
 });
@@ -150,5 +177,16 @@ export const getPublicManagedRoutes = cache(
   async function getPublicManagedRoutes(): Promise<PublicManagedRoutes> {
     const bundle = await getNavigationBundle();
     return bundle.routes;
+  }
+);
+
+/**
+ * Visibility flags for the static Resources submenu items (Brochure and
+ * HR Checklist), stored in system_settings and distributed alongside nav items.
+ */
+export const getPublicResourceSubmenuVisibility = cache(
+  async function getPublicResourceSubmenuVisibility(): Promise<ResourceSubmenuVisibility> {
+    const bundle = await getNavigationBundle();
+    return bundle.resourceVisibility;
   }
 );

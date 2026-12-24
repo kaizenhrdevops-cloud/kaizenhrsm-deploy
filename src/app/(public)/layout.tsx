@@ -1,8 +1,13 @@
 // src/app/(public)/layout.tsx
 import React from "react";
 import { getPublicSettings } from "@/lib/public-settings";
-import { getPublicManagedRoutes, getPublicNavItems } from "@/lib/nav-items";
+import {
+  getPublicManagedRoutes,
+  getPublicNavItems,
+  getPublicResourceSubmenuVisibility,
+} from "@/lib/nav-items";
 import { DEFAULT_NAV_ITEMS } from "@/data/navbar-defaults";
+import { DEFAULT_RESOURCE_SUBMENU_VISIBILITY } from "@/data/submenus";
 import { DEFAULT_MANAGED_ROUTES } from "@/lib/nav-routes";
 import { SettingsProvider } from "@/components/layout/SettingsProvider";
 import { NavProvider } from "@/components/layout/NavProvider";
@@ -42,11 +47,15 @@ export default async function PublicLayout({
   // Single cached settings + navigation read per request (cross-request
   // cached 1hr, invalidated instantly on admin save). Shared with client
   // components below — they must NOT fetch settings/nav themselves.
-  const [settings, navItems, managedRoutes] = await Promise.all([
-    getPublicSettings().catch(() => ({})),
-    getPublicNavItems().catch(() => DEFAULT_NAV_ITEMS),
-    getPublicManagedRoutes().catch(() => DEFAULT_MANAGED_ROUTES),
-  ]);
+  const [settings, navItems, managedRoutes, resourceVisibility] =
+    await Promise.all([
+      getPublicSettings().catch(() => ({})),
+      getPublicNavItems().catch(() => DEFAULT_NAV_ITEMS),
+      getPublicManagedRoutes().catch(() => DEFAULT_MANAGED_ROUTES),
+      getPublicResourceSubmenuVisibility().catch(
+        () => DEFAULT_RESOURCE_SUBMENU_VISIBILITY
+      ),
+    ]);
 
   if (
     isMaintenanceOn(
@@ -58,7 +67,11 @@ export default async function PublicLayout({
 
   return (
     <SettingsProvider value={settings}>
-      <NavProvider value={navItems} aboutRoute={managedRoutes.aboutUs}>
+      <NavProvider
+        value={navItems}
+        aboutRoute={managedRoutes.aboutUs}
+        resourceVisibility={resourceVisibility}
+      >
         <PublicDotBackdrop>{children}</PublicDotBackdrop>
       </NavProvider>
     </SettingsProvider>

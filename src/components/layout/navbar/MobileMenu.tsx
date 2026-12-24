@@ -3,9 +3,13 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
-import { useAboutNavRoute } from "@/components/layout/NavProvider";
+import { companySubmenus } from "@/data/submenus";
+import {
+  useAboutNavRoute,
+  useResourceSubmenuVisibility,
+} from "@/components/layout/NavProvider";
 import { resolveCompanySubmenus } from "@/lib/nav-routes";
+import { filterVisibleResourceSubmenus } from "@/lib/resource-submenus";
 import { useNavItems } from "../NavProvider";
 import { useHrmsSubmenus } from "./useHrmsSubmenus";
 import type { SubmenuItem } from "./NavItems";
@@ -140,6 +144,8 @@ export default function MobileMenu({
 }) {
   const navItems = useNavItems();
   const aboutRoute = useAboutNavRoute();
+  const resourceVisibility = useResourceSubmenuVisibility();
+  const visibleResources = filterVisibleResourceSubmenus(resourceVisibility);
   const resolvedCompanySubmenus = resolveCompanySubmenus(
     companySubmenus,
     aboutRoute
@@ -192,12 +198,15 @@ export default function MobileMenu({
               );
             }
             if (item.dropdown_key === "resources") {
+              if (visibleResources.length === 0) {
+                return null;
+              }
               return (
                 <MobileSection
                   key={item.key}
                   id="resources"
                   title={item.label}
-                  items={resourcesSubmenus}
+                  items={visibleResources}
                   openSubmenu={openSubmenu}
                   onToggle={onToggle}
                   onNavigate={onNavigate}

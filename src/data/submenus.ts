@@ -24,6 +24,7 @@ import {
   CheckSquare,
   Phone,
   BookDown, // <-- CHANGED ICON
+  type LucideIcon,
 } from "lucide-react";
 
 // HRMS menu (No changes)
@@ -152,14 +153,33 @@ export const hrmsSubmenus = [
 ];
 
 // Resources menu (MODIFIED)
-export const resourcesSubmenus = [
+export type ResourceSubmenuKey = "brochure" | "hr-checklist";
+
+export type ResourceSubmenuVisibility = Record<ResourceSubmenuKey, boolean>;
+
+export const DEFAULT_RESOURCE_SUBMENU_VISIBILITY: ResourceSubmenuVisibility = {
+  brochure: true,
+  "hr-checklist": true,
+};
+
+export type ResourceSubmenuItem = {
+  key: ResourceSubmenuKey;
+  icon: LucideIcon;
+  name: string;
+  description: string;
+  path: string;
+};
+
+export const resourcesSubmenus: ResourceSubmenuItem[] = [
   {
+    key: "brochure",
     icon: BookDown, // <-- 1. UPDATED ICON
     name: "Brochure",
     description: "Download our official product brochure.",
     path: "/KaiZen HRMS Brochure.pdf",
   },
   {
+    key: "hr-checklist",
     icon: CheckSquare,
     name: "HR Checklist",
     description: "Comprehensive HR modules checklist made simple",

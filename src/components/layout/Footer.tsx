@@ -5,9 +5,13 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
-import { useAboutNavRoute } from "@/components/layout/NavProvider";
+import { companySubmenus } from "@/data/submenus";
+import {
+  useAboutNavRoute,
+  useResourceSubmenuVisibility,
+} from "@/components/layout/NavProvider";
 import { resolveCompanySubmenus } from "@/lib/nav-routes";
+import { filterVisibleResourceSubmenus } from "@/lib/resource-submenus";
 import { FaApple, FaGooglePlay } from "react-icons/fa";
 import { getSocialIcon } from "./social-icons";
 import type { PublicSettings } from "@/lib/public-settings";
@@ -99,15 +103,19 @@ const Footer = () => {
   // Active top-level nav items — hides/removes Footer sections when hidden or deleted
   const navItems = useNavItems();
   const aboutRoute = useAboutNavRoute();
+  const resourceVisibility = useResourceSubmenuVisibility();
+  const visibleResources = filterVisibleResourceSubmenus(resourceVisibility);
   const resolvedCompanySubmenus = resolveCompanySubmenus(
     companySubmenus,
     aboutRoute
   );
   const hrmsNav = navItems.find((item) => item.footer_section === "hrms");
-  const secondarySections = navItems.filter(
-    (item) =>
-      item.footer_section === "resources" || item.footer_section === "company"
-  );
+  const secondarySections = navItems.filter((item) => {
+    if (item.footer_section === "resources") {
+      return visibleResources.length > 0;
+    }
+    return item.footer_section === "company";
+  });
 
   const showHrms = Boolean(hrmsNav);
   const hasSecondary = secondarySections.length > 0;
@@ -213,7 +221,7 @@ const Footer = () => {
               {secondarySections.map((section) => {
                 const links =
                   section.footer_section === "resources"
-                    ? resourcesSubmenus
+                    ? visibleResources
                     : resolvedCompanySubmenus;
 
                 return (

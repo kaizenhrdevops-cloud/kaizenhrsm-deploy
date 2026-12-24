@@ -2,9 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { resourcesSubmenus, companySubmenus } from "@/data/submenus";
-import { useAboutNavRoute } from "@/components/layout/NavProvider";
+import { companySubmenus } from "@/data/submenus";
+import {
+  useAboutNavRoute,
+  useResourceSubmenuVisibility,
+} from "@/components/layout/NavProvider";
 import { resolveCompanySubmenus } from "@/lib/nav-routes";
+import { filterVisibleResourceSubmenus } from "@/lib/resource-submenus";
 import { useNavItems } from "../NavProvider";
 import { DropdownItem } from "./NavItems";
 import { useHrmsSubmenus } from "./useHrmsSubmenus";
@@ -26,6 +30,8 @@ export default function DesktopDropdowns({
 }) {
   const navItems = useNavItems();
   const aboutRoute = useAboutNavRoute();
+  const resourceVisibility = useResourceSubmenuVisibility();
+  const visibleResources = filterVisibleResourceSubmenus(resourceVisibility);
   const resolvedCompanySubmenus = resolveCompanySubmenus(
     companySubmenus,
     aboutRoute
@@ -121,10 +127,10 @@ export default function DesktopDropdowns({
         )}
 
         {/* Resources section */}
-        {effectiveDropdown === "resources" && (
+        {effectiveDropdown === "resources" && visibleResources.length > 0 && (
           <div className="max-w-7xl mx-auto p-8 transition-opacity duration-200">
             <div className="flex flex-wrap justify-center gap-6">
-              {resourcesSubmenus.map((item, index) => (
+              {visibleResources.map((item, index) => (
                 <DropdownItem
                   key={index}
                   item={item}

@@ -1,7 +1,11 @@
 // src/app/admin/navigation/page.tsx
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/server";
-import { getAdminNavItems, getAboutSubmenuAdmin } from "./actions";
+import {
+  getAdminNavItems,
+  getAboutSubmenuAdmin,
+  getResourceSubmenuAdmin,
+} from "./actions";
 import NavigationManager from "./NavigationManager";
 
 export const dynamic = "force-dynamic";
@@ -31,10 +35,12 @@ export default async function NavigationManagementPage() {
     redirect("/admin/dashboard");
   }
 
-  const [{ items, message, migrationMissing }, aboutItem] = await Promise.all([
-    getAdminNavItems(),
-    getAboutSubmenuAdmin(),
-  ]);
+  const [{ items, message, migrationMissing }, aboutItem, resourceVisibility] =
+    await Promise.all([
+      getAdminNavItems(),
+      getAboutSubmenuAdmin(),
+      getResourceSubmenuAdmin(),
+    ]);
 
   return (
     <div className="space-y-6 max-w-6xl">
@@ -73,6 +79,7 @@ export default async function NavigationManagementPage() {
         <NavigationManager
           initialItems={items}
           initialAboutItem={aboutItem}
+          initialResourceVisibility={resourceVisibility}
         />
       )}
     </div>

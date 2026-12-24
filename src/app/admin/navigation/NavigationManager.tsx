@@ -7,6 +7,13 @@ import {
   resolveManagedRouteFromLabel,
   type ManagedRouteEntry,
 } from "@/lib/nav-routes";
+import {
+  DEFAULT_RESOURCE_SUBMENU_VISIBILITY,
+  resourcesSubmenus,
+  type ResourceSubmenuKey,
+  type ResourceSubmenuVisibility,
+} from "@/data/submenus";
+import { hasVisibleResourceSubmenu } from "@/lib/resource-submenus";
 import { Link2, Sparkles } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
@@ -40,6 +47,7 @@ import {
   restoreNavItem,
   softDeleteNavItem,
   toggleNavItemVisibility,
+  toggleResourceSubmenuVisibility,
   updateNavItemLabel,
 } from "./actions";
 import DeleteNavItemModal from "./DeleteNavItemModal";
@@ -73,14 +81,18 @@ function getBinCountdown(deletedAt: string, now: number) {
 export default function NavigationManager({
   initialItems,
   initialAboutItem = DEFAULT_MANAGED_ROUTES.aboutUs,
+  initialResourceVisibility = DEFAULT_RESOURCE_SUBMENU_VISIBILITY,
 }: {
   initialItems: AdminNavItem[];
   initialAboutItem?: ManagedRouteEntry;
+  initialResourceVisibility?: ResourceSubmenuVisibility;
 }) {
   const router = useRouter();
   const [items, setItems] = useState<AdminNavItem[]>(initialItems);
   const [aboutItem, setAboutItem] =
     useState<ManagedRouteEntry>(initialAboutItem);
+  const [resourceVisibility, setResourceVisibility] =
+    useState<ResourceSubmenuVisibility>(initialResourceVisibility);
   const [isEditingAbout, setIsEditingAbout] = useState(false);
   const [aboutDraftLabel, setAboutDraftLabel] = useState(
     initialAboutItem.label
@@ -114,6 +126,10 @@ export default function NavigationManager({
     setAboutItem(initialAboutItem);
   }, [initialAboutItem]);
 
+  useEffect(() => {
+    setResourceVisibility(initialResourceVisibility);
+  }, [initialResourceVisibility]);
+
   const handleSaveAboutRename = async (nextLabel: string) => {
     setIsSavingAbout(true);
     setAboutFeedback(null);
@@ -145,6 +161,21 @@ export default function NavigationManager({
   const visibleItems = useMemo(
     () => activeItems.filter((i) => i.is_visible),
     [activeItems]
+  );
+
+  const resourcesMenuHidden = !hasVisibleResourceSubmenu(resourceVisibility);
+  const visibleResourceCount = resourcesSubmenus.filter(
+    (item) => resourceVisibility[item.key]
+  ).length;
+
+  // Reflect the Resources submenu state in the simulated public navbar: when
+  // both submenu items are hidden, the top-level Resources menu disappears.
+  const previewVisibleItems = useMemo(
+    () =>
+      visibleItems.filter(
+        (item) => !(item.key === "resources" && resourcesMenuHidden)
+      ),
+    [visibleItems, resourcesMenuHidden]
   );
 
   const binnedItems = useMemo(
@@ -244,6 +275,26 @@ export default function NavigationManager({
     }
   };
 
+  const handleToggleResourceItem = async (
+    key: ResourceSubmenuKey,
+    isVisible: boolean
+  ) => {
+    if (isBusy) return;
+    setBusyKey(`resource:${key}`);
+    try {
+      const res = await toggleResourceSubmenuVisibility(key, isVisible);
+      if (!res.success || !res.visibility) {
+        toast.error(res.message);
+        return;
+      }
+      setResourceVisibility(res.visibility);
+      toast.success(res.message);
+      router.refresh();
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   const handleConfirmDelete = async (confirmText: string) => {
     if (!deleteTarget || isBusy) return;
     const { item, mode } = deleteTarget;
@@ -301,7 +352,7 @@ export default function NavigationManager({
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            {visibleItems.length} visible
+            {previewVisibleItems.length} visible
           </span>
         </div>
 
@@ -313,12 +364,12 @@ export default function NavigationManager({
             </span>
 
             <div className="flex items-center justify-center gap-5 flex-1 min-w-0">
-              {visibleItems.length === 0 ? (
+              {previewVisibleItems.length === 0 ? (
                 <span className="text-xs italic text-slate-400">
                   No visible top-level menu items
                 </span>
               ) : (
-                visibleItems.map((item) => (
+                previewVisibleItems.map((item) => (
                   <span
                     key={item.key}
                     className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 whitespace-nowrap"
@@ -350,9 +401,11 @@ export default function NavigationManager({
             </span>
           ) : (
             footerItems.map((item) => {
+              const isResourcesEmpty =
+                item.key === "resources" && resourcesMenuHidden;
               const status = item.deleted_at
                 ? "bin"
-                : item.is_visible
+                : item.is_visible && !isResourcesEmpty
                   ? "live"
                   : "hidden";
               return (
@@ -645,6 +698,115 @@ export default function NavigationManager({
               );
             })
           )}
+          </div>
+
+          {/* RESOURCES DROPDOWN ITEMS (INDIVIDUAL VISIBILITY) */}
+          <div className="space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  Resources Dropdown Items
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Show or hide Brochure and HR Checklist individually. Hiding
+                  one keeps the Resources menu with the remaining item; hiding
+                  both removes the Resources menu from the Navbar, Mobile Menu,
+                  and Footer.
+                </p>
+              </div>
+              <span className="inline-flex items-center self-start sm:self-auto text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                {visibleResourceCount} of {resourcesSubmenus.length} visible
+              </span>
+            </div>
+
+            {resourcesMenuHidden && (
+              <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                <Info size={14} className="shrink-0 mt-0.5" />
+                <span>
+                  Both Resources items are hidden, so the top-level Resources
+                  menu is currently hidden from the Navbar, Mobile Menu, and
+                  Footer.
+                </span>
+              </div>
+            )}
+
+            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm divide-y divide-slate-100 dark:divide-slate-700">
+              {resourcesSubmenus.map((item) => {
+                const visible = resourceVisibility[item.key];
+                const isRowBusy = busyKey === `resource:${item.key}`;
+                return (
+                  <div
+                    key={item.key}
+                    className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
+                      !visible
+                        ? "bg-slate-50/80 dark:bg-slate-900/30"
+                        : "hover:bg-slate-50/50 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                      <div className="h-9 w-9 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
+                        <item.icon size={16} />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`text-base font-semibold ${
+                              visible
+                                ? "text-slate-900 dark:text-white"
+                                : "text-slate-400 dark:text-slate-500 line-through"
+                            }`}
+                          >
+                            {item.name}
+                          </span>
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              visible
+                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                            }`}
+                          >
+                            {visible ? "Visible" : "Hidden"}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                            Resources Dropdown · {item.path}
+                          </span>
+                          <span className="truncate">{item.description}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0 pl-12 sm:pl-0">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() =>
+                          handleToggleResourceItem(item.key, !visible)
+                        }
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-40 ${
+                          visible
+                            ? "border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                            : "border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                        }`}
+                      >
+                        {visible ? (
+                          <>
+                            <EyeOff size={13} />
+                            {isRowBusy ? "Updating..." : "Hide"}
+                          </>
+                        ) : (
+                          <>
+                            <Eye size={13} />
+                            {isRowBusy ? "Updating..." : "Show"}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           {/* COMPANY DROPDOWN PAGE MENU (TITLE & URL SYNCED) */}

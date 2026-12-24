@@ -4,6 +4,10 @@
 import { createContext, useContext } from "react";
 import { DEFAULT_NAV_ITEMS, type PublicNavItem } from "@/data/navbar-defaults";
 import {
+  DEFAULT_RESOURCE_SUBMENU_VISIBILITY,
+  type ResourceSubmenuVisibility,
+} from "@/data/submenus";
+import {
   DEFAULT_MANAGED_ROUTES,
   type ManagedRouteEntry,
 } from "@/lib/nav-routes";
@@ -11,6 +15,9 @@ import {
 const NavContext = createContext<PublicNavItem[]>(DEFAULT_NAV_ITEMS);
 const AboutRouteContext = createContext<ManagedRouteEntry>(
   DEFAULT_MANAGED_ROUTES.aboutUs
+);
+const ResourceVisibilityContext = createContext<ResourceSubmenuVisibility>(
+  DEFAULT_RESOURCE_SUBMENU_VISIBILITY
 );
 
 /**
@@ -21,16 +28,20 @@ const AboutRouteContext = createContext<ManagedRouteEntry>(
 export function NavProvider({
   value,
   aboutRoute = DEFAULT_MANAGED_ROUTES.aboutUs,
+  resourceVisibility = DEFAULT_RESOURCE_SUBMENU_VISIBILITY,
   children,
 }: {
   value: PublicNavItem[];
   aboutRoute?: ManagedRouteEntry;
+  resourceVisibility?: ResourceSubmenuVisibility;
   children: React.ReactNode;
 }) {
   return (
     <NavContext.Provider value={value}>
       <AboutRouteContext.Provider value={aboutRoute}>
-        {children}
+        <ResourceVisibilityContext.Provider value={resourceVisibility}>
+          {children}
+        </ResourceVisibilityContext.Provider>
       </AboutRouteContext.Provider>
     </NavContext.Provider>
   );
@@ -42,4 +53,8 @@ export function useNavItems(): PublicNavItem[] {
 
 export function useAboutNavRoute(): ManagedRouteEntry {
   return useContext(AboutRouteContext);
+}
+
+export function useResourceSubmenuVisibility(): ResourceSubmenuVisibility {
+  return useContext(ResourceVisibilityContext);
 }
