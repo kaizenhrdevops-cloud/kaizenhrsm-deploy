@@ -509,34 +509,6 @@ export default function NavigationManager({
                   <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
                     {/* Position + Reposition Left/Right */}
                     <div className="flex items-center gap-1 shrink-0">
-                      {item.key === "resources" && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setIsResourcesExpanded((prev) => !prev)
-                          }
-                          aria-expanded={isResourcesExpanded}
-                          aria-controls="resources-submenu-items"
-                          title={
-                            isResourcesExpanded
-                              ? "Hide Resources items"
-                              : "Show Resources items"
-                          }
-                          aria-label={
-                            isResourcesExpanded
-                              ? "Collapse Resources items"
-                              : "Expand Resources items"
-                          }
-                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                        >
-                          <ChevronDown
-                            size={15}
-                            className={`transition-transform duration-200 ${
-                              isResourcesExpanded ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-                      )}
                       <span
                         className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center"
                         title={`Position ${idx + 1} from left`}
@@ -678,6 +650,33 @@ export default function NavigationManager({
 
                   {/* Right: Rename / Hide-Show / Delete Actions */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0 pl-10 sm:pl-0">
+                    {item.key === "resources" && (
+                      <button
+                        type="button"
+                        onClick={() => setIsResourcesExpanded((prev) => !prev)}
+                        aria-expanded={isResourcesExpanded}
+                        aria-controls="resources-submenu-items"
+                        title={
+                          isResourcesExpanded
+                            ? "Hide Resources items"
+                            : "Show Resources items"
+                        }
+                        aria-label={
+                          isResourcesExpanded
+                            ? "Collapse Resources items"
+                            : "Expand Resources items"
+                        }
+                        className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                      >
+                        <ChevronDown
+                          size={15}
+                          className={`transition-transform duration-200 ${
+                            isResourcesExpanded ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       disabled={isBusy || isEditing}
@@ -728,7 +727,7 @@ export default function NavigationManager({
                 {item.key === "resources" && isResourcesExpanded && (
                   <div
                     id="resources-submenu-items"
-                    className="px-4 sm:px-5 pb-4 sm:pb-5 bg-slate-50/60 dark:bg-slate-900/20"
+                    className="px-4 sm:px-5 py-4 sm:py-5 bg-slate-50/60 dark:bg-slate-900/20"
                   >
                     <div className="sm:ml-[7rem] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 shadow-xs overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
                       <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/40">
