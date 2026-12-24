@@ -369,7 +369,7 @@ export function HeroConfigEditor({
                   type="text"
                   value={hero.secondaryCtaHref || ""}
                   onChange={(e) => patch({ secondaryCtaHref: e.target.value })}
-                  placeholder="/kaizen-hrms-modules-brochure.pdf"
+                  placeholder="/KaiZen HRMS Brochure.pdf"
                   className={INPUT_CLS}
                 />
               </label>

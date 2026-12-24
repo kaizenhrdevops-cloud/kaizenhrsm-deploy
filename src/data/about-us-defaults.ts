@@ -1250,7 +1250,7 @@ export const DEFAULT_ABOUT_US_DOC: FreeformDocument = {
           mobile: { x: 55, y: 302, w: 280, h: 46 },
           props: {
             label: "Download Brochure",
-            href: "/kaizen-hrms-modules-brochure.pdf",
+            href: "/KaiZen HRMS Brochure.pdf",
             openInNewTab: true,
             variant: "outline",
             hoverEffect: "scale",
