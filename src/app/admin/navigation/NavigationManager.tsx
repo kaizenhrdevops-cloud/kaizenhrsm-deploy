@@ -16,7 +16,7 @@ import {
 import { hasVisibleResourceSubmenu } from "@/lib/resource-submenus";
 import { Link2, Sparkles } from "lucide-react";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import {
@@ -111,6 +111,7 @@ export default function NavigationManager({
   // Inline rename state
   const [editingKey, setEditingKey] = useState<NavItemKey | null>(null);
   const [draftLabel, setDraftLabel] = useState("");
+  const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
 
   // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState<{
@@ -496,8 +497,8 @@ export default function NavigationManager({
               const isRenamed = item.label !== defaultLabel;
 
               return (
+                <Fragment key={item.key}>
                 <div
-                  key={item.key}
                   className={`p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-colors ${
                     !item.is_visible
                       ? "bg-slate-50/80 dark:bg-slate-900/30"
@@ -508,6 +509,34 @@ export default function NavigationManager({
                   <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
                     {/* Position + Reposition Left/Right */}
                     <div className="flex items-center gap-1 shrink-0">
+                      {item.key === "resources" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setIsResourcesExpanded((prev) => !prev)
+                          }
+                          aria-expanded={isResourcesExpanded}
+                          aria-controls="resources-submenu-items"
+                          title={
+                            isResourcesExpanded
+                              ? "Hide Resources items"
+                              : "Show Resources items"
+                          }
+                          aria-label={
+                            isResourcesExpanded
+                              ? "Collapse Resources items"
+                              : "Expand Resources items"
+                          }
+                          className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 dark:hover:bg-blue-900/30 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                        >
+                          <ChevronDown
+                            size={15}
+                            className={`transition-transform duration-200 ${
+                              isResourcesExpanded ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+                      )}
                       <span
                         className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 flex items-center justify-center"
                         title={`Position ${idx + 1} from left`}
@@ -695,121 +724,124 @@ export default function NavigationManager({
                     </button>
                   </div>
                 </div>
+
+                {item.key === "resources" && isResourcesExpanded && (
+                  <div
+                    id="resources-submenu-items"
+                    className="px-4 sm:px-5 pb-4 sm:pb-5 bg-slate-50/60 dark:bg-slate-900/20"
+                  >
+                    <div className="sm:ml-[7rem] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 shadow-xs overflow-hidden divide-y divide-slate-100 dark:divide-slate-700">
+                      <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/40">
+                        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          Resources Dropdown Items
+                        </span>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                          {visibleResourceCount} of {resourcesSubmenus.length}{" "}
+                          visible
+                        </span>
+                      </div>
+
+                      {resourcesSubmenus.map((resourceItem) => {
+                        const visible =
+                          resourceVisibility[resourceItem.key];
+                        const isResourceBusy =
+                          busyKey === `resource:${resourceItem.key}`;
+                        return (
+                          <div
+                            key={resourceItem.key}
+                            className={`p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
+                              !visible
+                                ? "bg-slate-50/80 dark:bg-slate-900/30"
+                                : "hover:bg-slate-50/50 dark:hover:bg-slate-800/60"
+                            }`}
+                          >
+                            <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                              <div className="h-9 w-9 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
+                                <resourceItem.icon size={16} />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`text-sm font-semibold ${
+                                      visible
+                                        ? "text-slate-900 dark:text-white"
+                                        : "text-slate-400 dark:text-slate-500 line-through"
+                                    }`}
+                                  >
+                                    {resourceItem.name}
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                      visible
+                                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                                    }`}
+                                  >
+                                    {visible ? "Visible" : "Hidden"}
+                                  </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
+                                    Resources Dropdown · {resourceItem.path}
+                                  </span>
+                                  <span className="truncate">
+                                    {resourceItem.description}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-2 shrink-0 pl-12 sm:pl-0">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleToggleResourceItem(
+                                    resourceItem.key,
+                                    !visible
+                                  )
+                                }
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-40 ${
+                                  visible
+                                    ? "border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                    : "border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                                }`}
+                              >
+                                {visible ? (
+                                  <>
+                                    <EyeOff size={13} />
+                                    {isResourceBusy ? "Updating..." : "Hide"}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Eye size={13} />
+                                    {isResourceBusy ? "Updating..." : "Show"}
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      {resourcesMenuHidden && (
+                        <div className="px-4 py-2.5 bg-amber-50/80 dark:bg-amber-950/30 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                          <Info size={14} className="shrink-0 mt-0.5" />
+                          <span>
+                            Both Resources items are hidden, so the top-level
+                            Resources menu is currently hidden from the Navbar,
+                            Mobile Menu, and Footer.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                </Fragment>
               );
             })
           )}
           </div>
-
-          {/* RESOURCES DROPDOWN ITEMS (INDIVIDUAL VISIBILITY) */}
-          <div className="space-y-2.5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                  Resources Dropdown Items
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Show or hide Brochure and HR Checklist individually. Hiding
-                  one keeps the Resources menu with the remaining item; hiding
-                  both removes the Resources menu from the Navbar, Mobile Menu,
-                  and Footer.
-                </p>
-              </div>
-              <span className="inline-flex items-center self-start sm:self-auto text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                {visibleResourceCount} of {resourcesSubmenus.length} visible
-              </span>
-            </div>
-
-            {resourcesMenuHidden && (
-              <div className="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-950/30 px-4 py-2.5 text-xs font-medium text-amber-800 dark:text-amber-200 flex items-start gap-2">
-                <Info size={14} className="shrink-0 mt-0.5" />
-                <span>
-                  Both Resources items are hidden, so the top-level Resources
-                  menu is currently hidden from the Navbar, Mobile Menu, and
-                  Footer.
-                </span>
-              </div>
-            )}
-
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm divide-y divide-slate-100 dark:divide-slate-700">
-              {resourcesSubmenus.map((item) => {
-                const visible = resourceVisibility[item.key];
-                const isRowBusy = busyKey === `resource:${item.key}`;
-                return (
-                  <div
-                    key={item.key}
-                    className={`p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors ${
-                      !visible
-                        ? "bg-slate-50/80 dark:bg-slate-900/30"
-                        : "hover:bg-slate-50/50 dark:hover:bg-slate-800/60"
-                    }`}
-                  >
-                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                      <div className="h-9 w-9 rounded-lg bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-600 dark:text-slate-300">
-                        <item.icon size={16} />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`text-base font-semibold ${
-                              visible
-                                ? "text-slate-900 dark:text-white"
-                                : "text-slate-400 dark:text-slate-500 line-through"
-                            }`}
-                          >
-                            {item.name}
-                          </span>
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                              visible
-                                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
-                                : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
-                            }`}
-                          >
-                            {visible ? "Visible" : "Hidden"}
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 font-medium">
-                            Resources Dropdown · {item.path}
-                          </span>
-                          <span className="truncate">{item.description}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 pl-12 sm:pl-0">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() =>
-                          handleToggleResourceItem(item.key, !visible)
-                        }
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer disabled:opacity-40 ${
-                          visible
-                            ? "border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40"
-                            : "border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
-                        }`}
-                      >
-                        {visible ? (
-                          <>
-                            <EyeOff size={13} />
-                            {isRowBusy ? "Updating..." : "Hide"}
-                          </>
-                        ) : (
-                          <>
-                            <Eye size={13} />
-                            {isRowBusy ? "Updating..." : "Show"}
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* COMPANY DROPDOWN PAGE MENU (TITLE & URL SYNCED) */}
           <div className="space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
               <div>
